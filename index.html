@@ -8,7 +8,7 @@
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=assessments">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=classroom-records"></script>
+  <script type="module" src="./game.mjs?v=classroom-code"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -81,8 +81,8 @@
             <p>工坊熄燈了。扮演學徒琥珀，循著師傅留下的字條，在十間密室裡找線索、推理聲光機關，找回升降門的密碼。</p>
             <div id="student-records" hidden>
               <label for="student-code">學生代碼</label>
-              <input id="student-code" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="student-records-note" required>
-              <small id="student-records-note">請填老師給你的代碼。前測、每關紀錄和後測會使用同一個代碼。</small>
+              <input id="student-code" type="text" inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="student-records-note" required>
+              <small id="student-records-note">輸入年級、兩位班級、兩位座號。四年甲班 1 號填 40101，四年乙班 8 號填 40208。</small>
             </div>
             <button type="button" id="start" class="primary" disabled>正在準備工坊…</button>
             <p id="boot-status" class="boot" role="status"></p>

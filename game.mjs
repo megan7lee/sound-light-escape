@@ -818,15 +818,21 @@ assessmentDialog.addEventListener('cancel',event=>{
 $('student-records').hidden=!freshAssessmentRun()||Boolean(state.assessments?.pre?.submitted);
 studentCode.value=state.classRun?.studentCode??'';
 studentCode.readOnly=Boolean(state.classRun);
-studentCode.addEventListener('input',()=>studentCode.setCustomValidity(''));
+studentCode.addEventListener('input',()=>{
+  studentCode.value=studentCode.value.normalize('NFKC').replace(/[^0-9]/g,'');
+  studentCode.setCustomValidity('');
+});
+studentCode.addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&!event.isComposing)$('start').click();
+});
 $('start').onclick=()=>{
   if(!world)return;
   if(freshAssessmentRun()&&!state.classRun){
-    const entered=studentCode.value.trim().toUpperCase();
-    if(!validStudentCode(entered)){
-      studentCode.setCustomValidity('請使用 1 至 24 個英文字母、數字、連字號或底線，並以英文字母或數字開頭。');
+    if(!studentCode.checkValidity()){
+      studentCode.setCustomValidity('請輸入四年級的五位數代碼，班級和座號都從 01 開始。例如四年甲班 1 號填 40101。');
       studentCode.reportValidity();return;
     }
+    const entered=studentCode.value;
     state.classRun={studentCode:entered,runId:crypto.randomUUID()};
     studentCode.value=entered;studentCode.readOnly=true;
   }
