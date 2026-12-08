@@ -109,6 +109,15 @@ function button(label,handler,style){
   item.addEventListener('click',handler);
   return item;
 }
+function interactionButton(label,handler,style){
+  const item=button(label,handler,style);
+  const shortcut=element('kbd','E');
+  shortcut.setAttribute('aria-hidden','true');
+  item.prepend(shortcut);
+  item.setAttribute('aria-keyshortcuts','E');
+  session.interactionButton=item;
+  return item;
+}
 function announce(text){
   if(text===lastGuide)return;
   guide.textContent=text;lastGuide=text;
@@ -430,16 +439,10 @@ function readClue(index){
     updateNotebook();
   }
   openActivity(episode.title,`密室 ${String(index+1).padStart(2,'0')} · 師傅的紀錄`);
-  session.readingClue=true;
   showExpression('thinking');
   const note=element('p',episode.scene,'discovered-clue');
   const actions=element('div',null,'actions');
-  const dismiss=button('收進筆記，繼續探索',closeActivity,'primary');
-  const shortcut=element('kbd','E');
-  shortcut.setAttribute('aria-hidden','true');
-  dismiss.prepend(shortcut);
-  dismiss.setAttribute('aria-keyshortcuts','E');
-  actions.append(dismiss);
+  actions.append(interactionButton('收進筆記，繼續探索',closeActivity,'primary'));
   board.append(note,actions);
   actions.firstChild.focus();
 }
@@ -493,7 +496,7 @@ function showLab(index){
     if(run){run.attempt.hints++;checkpointRoom();}
     showExpression('thinking');notify(episode.nudge);
   });
-  const check=button('檢查機關',()=>{
+  const check=interactionButton('檢查機關',()=>{
     const task=lab.tasks?.[taskIndex];
     const correct=task?bench.data.mode===task[0]:lab.result.test(bench.data);
     if(run){
@@ -537,11 +540,11 @@ function showLab(index){
     showExpression('happy');
     const clue=digits.find(([slot])=>slot===index);
     notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
-    storyNext.textContent=episode.clear+' 按方向鍵或 WASD 繼續走。';
+    storyNext.textContent=episode.clear+' 按 E 回到走動模式，也可以直接按方向鍵或 WASD。';
     storyNext.hidden=false;
     keyboard.hidden=true;
     const departure=review?'走出這間密室':index===9?'走向升降井':'走向下一間';
-    actions.replaceChildren(button(departure,closeActivity,'primary'));
+    actions.replaceChildren(interactionButton(departure,closeActivity,'primary'));
     actions.firstChild.focus();
     if(clue&&!review)showDigit(clue[0],clue[1]);
   },'primary');
@@ -601,7 +604,7 @@ function showDigit(slot,digit){
   const position=digits.findIndex(([room])=>room===slot)+1;
   $('digit-title').textContent=complete?'集齊四位出口密碼':'取得一位出口密碼';
   $('digit-number').textContent=complete?code.split('').join(' '):digit;
-  $('digit-note').textContent=(complete?'四位數字已記入工坊筆記。':'第 '+position+' 位數字已記入工坊筆記。')+' 按方向鍵或 WASD 繼續走。';
+  $('digit-note').textContent=(complete?'四位數字已記入工坊筆記。':'第 '+position+' 位數字已記入工坊筆記。')+' 按 E 繼續探索。';
   $('digit-overlay').hidden=false;
   $('digit-ok').focus();
 }
@@ -609,7 +612,7 @@ function closeDigit(){
   $('digit-overlay').hidden=true;
   board.querySelector('.actions button')?.focus();
 }
-$('digit-ok').onclick=closeDigit;
+$('digit-ok').onclick=closeActivity;
 
 function showReport(retried=false){
   if(session)closeActivity();
@@ -627,7 +630,7 @@ function showReport(retried=false){
     status.setAttribute('role','status');
     board.append(status);
   }
-  actions.append(button('繼續探索',closeActivity),button('重走戶外出口',()=>{
+  actions.append(interactionButton('繼續探索',closeActivity),button('重走戶外出口',()=>{
     replayingExit=true;
     closeActivity();world.resume(labs.length);onPosition(world.position);
   },'primary'),button('重玩十關',()=>{
@@ -783,7 +786,7 @@ document.addEventListener('keydown',e=>{
   }
   if(!playing||resetDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==='KeyE'&&!e.repeat){
-    if(session?.readingClue){e.preventDefault();closeActivity();}
+    if(session?.interactionButton){e.preventDefault();session.interactionButton.click();}
     else if(!session){e.preventDefault();use();}
     return;
   }

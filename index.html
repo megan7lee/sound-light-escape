@@ -8,7 +8,7 @@
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=sound-speed-totals">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=walk-on-clear"></script>
+  <script type="module" src="./game.mjs?v=keyboard-actions"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -53,7 +53,7 @@
             <h2 id="digit-title">取得一位出口密碼</h2>
             <p id="digit-number" aria-live="polite"></p>
             <p id="digit-note"></p>
-            <button id="digit-ok" type="button" class="primary">繼續探索</button>
+            <button id="digit-ok" type="button" class="primary" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd>繼續探索</button>
           </section>
         </div>
         <div class="exit-overlay" id="exit-overlay" hidden>
