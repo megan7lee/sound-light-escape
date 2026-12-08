@@ -1,4 +1,4 @@
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=sound-speed';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=walk-on-clear';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={

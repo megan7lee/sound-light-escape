@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=sound-speed';
-import { story } from './story.mjs?v=sound-speed';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=sound-speed';
+import { labs, drawLab } from './labs.mjs?v=walk-on-clear';
+import { story } from './story.mjs?v=walk-on-clear';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=walk-on-clear';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=1';
 
 const $=id=>document.getElementById(id);
@@ -495,18 +495,13 @@ function showLab(index){
   });
   const check=button('檢查機關',()=>{
     const task=lab.tasks?.[taskIndex];
-    const ready=!bench.well||task||bench.data.seen.length>=bench.pieces.length;
-    const correct=Boolean(ready&&(task?bench.data.mode===task[0]:lab.result.test(bench.data)));
+    const correct=task?bench.data.mode===task[0]:lab.result.test(bench.data);
     if(run){
       run.attempt.checks++;
       run.attempt.firstCorrect??=correct;
     }
     const complete=correct&&(!task||taskIndex===lab.tasks.length-1);
     checkpointRoom(complete||document.hidden);
-    if(!ready){
-      notify(`已試 ${bench.data.seen.length} / ${bench.pieces.length} 種。先把四種都試一次，再檢查機關。`,'bad');
-      return;
-    }
     if(!correct){
       showExpression('puzzled');
       notify('機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
@@ -536,12 +531,13 @@ function showLab(index){
       state.done++;persist();updateNotebook();
     }
     session.complete=true;
+    session.canWalkAway=true;
     timerLabel.textContent='解謎用時';
     roomTimer.classList.add('done');
     showExpression('happy');
     const clue=digits.find(([slot])=>slot===index);
     notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
-    storyNext.textContent=episode.clear;
+    storyNext.textContent=episode.clear+' 按方向鍵或 WASD 繼續走。';
     storyNext.hidden=false;
     keyboard.hidden=true;
     const departure=review?'走出這間密室':index===9?'走向升降井':'走向下一間';
@@ -565,8 +561,7 @@ function showLab(index){
   session.onChange=sound=>{
     updateGraph();
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
-    const progress=bench.well&&!lab.tasks?` 已試 ${bench.data.seen.length} / 4 種。`:'';
-    notify(lab.feedback(bench.data)+progress);
+    notify(lab.feedback(bench.data));
     if(sound){
       if(lab.choice?.kind==='medium')stopTone();
       else playTone(lab.audio?.[bench.data.mode]);
@@ -606,7 +601,7 @@ function showDigit(slot,digit){
   const position=digits.findIndex(([room])=>room===slot)+1;
   $('digit-title').textContent=complete?'集齊四位出口密碼':'取得一位出口密碼';
   $('digit-number').textContent=complete?code.split('').join(' '):digit;
-  $('digit-note').textContent=complete?'四位數字已記入工坊筆記。':'第 '+position+' 位數字已記入工坊筆記。';
+  $('digit-note').textContent=(complete?'四位數字已記入工坊筆記。':'第 '+position+' 位數字已記入工坊筆記。')+' 按方向鍵或 WASD 繼續走。';
   $('digit-overlay').hidden=false;
   $('digit-ok').focus();
 }
@@ -619,6 +614,7 @@ $('digit-ok').onclick=closeDigit;
 function showReport(retried=false){
   if(session)closeActivity();
   openActivity('成功逃出寶石工坊','任務完成');
+  session.canWalkAway=true;
   showExpression('happy');
   board.append(element('div','10 / 10','report-count'),element('p','琥珀拼起四塊銅片的數字，成功打開升降門，帶著整本觀察紀錄回到地面。'));
   if(Object.keys(state.roomTimes).length){
@@ -791,6 +787,7 @@ document.addEventListener('keydown',e=>{
     else if(!session){e.preventDefault();use();}
     return;
   }
+  if(session?.canWalkAway&&controls[e.code]&&!e.repeat)closeActivity();
   if(session)return;
   if(controls[e.code]){
     if(!e.repeat)markActivity();

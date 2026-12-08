@@ -29,7 +29,6 @@ export function mirrorHitsTarget(angle){
   const distance=(target.x-mirror.x)/ray.x;
   return distance>0&&Math.abs(mirror.z+ray.z*distance-target.z)<=target.radius;
 }
-const testedAll=(s,tools)=>Object.keys(tools).every(id=>s.seen.includes(id));
 const outcome=(label,test)=>({label,test});
 const recording=(file,seconds,volume=.52)=>({recording:'./media/recordings/'+file,seconds,volume});
 export const rubberSeconds=1.55;
@@ -75,7 +74,7 @@ function appliedLab(spec){
     initial:{mode:'',seen:[]},
     feedback:s=>options[s.mode]?.message??'把一個零件拖進測試座。',
     recordingNote:kind==='animal'?'拖入樣本可聽現場錄音片段。':'',
-    result:outcome(conclusion,s=>tasks?Boolean(s.mode):testedAll(s,options)&&s.mode===answer),
+    result:outcome(conclusion,s=>tasks?Boolean(s.mode):s.mode===answer),
     audio:soundExamples[kind],
     draw:s=>({kind,mode:s.mode,option:options[s.mode],seen:s.seen,transmission:s.transmission})
   };
@@ -84,22 +83,22 @@ function appliedLab(spec){
 export const labs=[
   {
     name:'橡皮筋的祕密', group:'聲音', concept:'物體振動會發聲',
-    instruction:'用撥片撥動橡皮筋，再用止振夾固定它。讓聲音停下來。',
+    instruction:'選出能讓橡皮筋停止振動的零件。',
     hint:'注意波形、橡皮筋和「發聲」指示是否一起改變。',
     initial:{mode:'靜止',seen:[],vibration:0},
     feedback:s=>s.mode==='靜止'?'橡皮筋停止振動，聲音也停止。':s.vibration>0?'橡皮筋振動時發出聲音。':'這次撥動的振動已逐漸停止。',
-    result:outcome('振動產生聲音。',s=>testedAll(s,rubberTools)&&s.mode==='靜止'),
+    result:outcome('振動產生聲音。',s=>s.mode==='靜止'&&s.seen.includes('靜止')),
     recordingNote:'撥動時播放橡皮筋實錄。',
     audio:Object.fromEntries(Object.entries(rubberTools).map(([id,[,,volume]])=>[id,volume?recording('rubber.mp3',rubberSeconds,volume*5):null])),
     draw:s=>({kind:'wave',equipment:'rubber',a:s.vibration,count:5,label:s.vibration?'振動中':'目前靜止'})
   },
   {
     name:'鼓面的大小聲', group:'聲音', concept:'振動幅度越大，聲音越大',
-    instruction:'試過兩種力道的鼓槌，最後用能產生較大振幅的鼓槌敲鼓。',
+    instruction:'用能產生最大振幅的鼓槌敲鼓。',
     hint:'波形離中央線越遠，代表振動幅度越大。',
     initial:{mode:'',seen:[]},
     feedback:s=>drumTools[s.mode]?`${drumTools[s.mode][0]}已試敲。比較波峰離中央線的距離。`:'等候敲擊。',
-    result:outcome('敲得越用力，鼓面的振動幅度越大，聲音也越大。',s=>testedAll(s,drumTools)&&s.mode==='重'),
+    result:outcome('敲得越用力，鼓面的振動幅度越大，聲音也越大。',s=>s.mode==='重'),
     music:'小星星',
     audio:Object.fromEntries(Object.entries(drumTools).map(([id,[,,volume]])=>[id,clip(littleStar,.26,volume)])),
     draw:s=>({kind:'wave',equipment:'drum',a:drumTools[s.mode]?.[1]??0,count:4,label:drumTools[s.mode]?.[0]??'等候敲擊'})
