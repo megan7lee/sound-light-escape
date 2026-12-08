@@ -2,7 +2,7 @@ import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=walk-on-clear';
 import { story } from './story.mjs?v=walk-on-clear';
 import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=walk-on-clear';
-import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=1';
+import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
 const $=id=>document.getElementById(id);

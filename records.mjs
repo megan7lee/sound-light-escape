@@ -1,4 +1,4 @@
-import { recordsUrl } from './records-config.mjs?v=1';
+import { recordsUrl } from './records-config.mjs?v=classroom';
 
 export const recordsEnabled=/^https:\/\/script\.google\.com\/(?:macros|a\/macros\/[a-z0-9.-]+)\/s\/[\w-]+\/exec$/i.test(recordsUrl);
 export const validStudentCode=code=>/^[A-Z0-9][A-Z0-9_-]{0,23}$/.test(code);
