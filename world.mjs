@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=wall-receiver';
+import { createBenches } from './bench.mjs?v=clear-test-slot';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -317,6 +317,7 @@ export function createWorld(canvas, markers, lessons, event) {
     drag=reach=null;
     canvas.classList.remove('grabbing-piece','over-piece');
     if(index===null&&inspection!==null)player.z=Math.max(player.z,-.94);
+    lamps[5].fixture.setEnabled(index!==4);
     lamps[6].fixture.setEnabled(index!==5);
     inspection=index;
     interactionTags.splice(0).forEach(tag=>tag.node.remove());
@@ -452,7 +453,9 @@ export function createWorld(canvas, markers, lessons, event) {
       const {x}=stations[inspection];
       const ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight);
       const narrow=ratio<1.1;
-      if(inspection===5){
+      if(inspection===4){
+        camera.position.set(x+.13,narrow?4.10:3.64,narrow?1.04:.62);
+      }else if(inspection===5){
         // 看清琥珀的手與穿過孔板的光束。
         camera.position.set(x+.16,narrow?4.52:3.92,narrow?.98:.46);
       }else camera.position.set(x+.37,narrow?3.47:2.9,narrow?1.36:.79);

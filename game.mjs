@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=wall-receiver';
-import { story } from './story.mjs?v=wall-receiver';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit } from './world.mjs?v=walk-through-exit';
+import { story } from './story.mjs?v=clear-test-slot';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit } from './world.mjs?v=clear-test-slot';
 
 const $=id=>document.getElementById(id);
 const portrait=$('avatar-portrait');

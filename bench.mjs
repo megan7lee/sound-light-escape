@@ -21,6 +21,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
   beamMat.disableLighting=true;
   return stations.map(({x},index)=>{
     const lab=labs[index], choice=lab.choice;
+    const darkCabinet=choice?.kind==='source';
     const toolbox=choice?{
       well:choice.well,parts:Object.entries(choice.options).map(([id,{label}])=>[label,id])
     }:trays[index];
@@ -36,9 +37,9 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
     function localBox(root,name,px,y,z,w,h,d,m){
       const mesh=makeBox(name,px,y,z,w,h,d,m);mesh.parent=root;return mesh;
     }
-    function part(root,label,axis,value){
+    function part(root,label,axis,value,tagOffset){
       const piece={root,label,axis,value,home:root.position.clone()};
-      pieces.push(piece);labels.push({label,root});
+      pieces.push(piece);labels.push({label,root,tagOffset});
       return piece;
     }
     function landmark(label,px,y,z,kind='target',visible){
@@ -97,15 +98,16 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
 
     let well=null;
     if(toolbox){
-      well=joint(toolbox.well,.04,1.11,-1.84);
+      well=joint(toolbox.well,.04,1.11,darkCabinet?-1.98:-1.84);
       localBox(well,'插槽底座',0,-.055,0,.59,.047,.38,wood);
-      for(const side of [-1,1])localBox(well,'發光卡槽',side*.285,-.019,0,.022,.018,.38,amber);
-      for(const side of [-1,1])localBox(well,'發光卡槽',0,-.019,side*.18,.59,.018,.022,amber);
-      labels.push({label:toolbox.well,root:well,well:true,tagOffset:choice?[0,-.075,.19]:null});
+      const rimHeight=darkCabinet?-.031:-.019;
+      for(const side of [-1,1])localBox(well,'發光卡槽',side*.285,rimHeight,0,.022,.018,.38,amber);
+      for(const side of [-1,1])localBox(well,'發光卡槽',0,rimHeight,side*.18,.59,.018,.022,amber);
+      if(!darkCabinet)labels.push({label:toolbox.well,root:well,well:true,tagOffset:choice?[0,-.075,.19]:null});
       const monitor=oscilloscope();
       const count=toolbox.parts.length;
       toolbox.parts.forEach(([label,value],i)=>{
-        const px=(i-(count-1)*.5)*.55;
+        const px=(i-(count-1)*.5)*(darkCabinet?.60:.55);
         const root=joint(label,px,1.113,-1.53);
         const color=i===0?blue:i===1?amber:wood;
         if(index===0){
@@ -124,7 +126,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
           localBox(root,label,0,.044,0,.34,.063,.20,frame);
           localBox(root,'試驗標本',0,.086,0,.29,.035,.16,material);
         }
-        part(root,label,'place',value);
+        part(root,label,'place',value,darkCabinet?[0,-.05,.27]:null);
       });
       let effect=()=>{};
       if(index===0){
@@ -155,7 +157,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         drum.scaling.z=.85;
         cyl('鼓面',0,1.344,-2.11,.60,.027,ivory).scaling.z=.85;
       }else if(choice){
-        const lampIndicator=box('測試狀態燈',.78,1.15,-2.12,.13,.16,.13,standby);
+        const lampIndicator=box('測試狀態燈',darkCabinet?1.02:.78,1.15,-2.12,.13,.16,.13,standby);
         let show=()=>{};
         if(choice.kind==='medium'||choice.kind==='phone'){
           const phone=choice.kind==='phone';
@@ -188,10 +190,10 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             movingSignal.position.x=x+(phone?1:-1)*(-.57+1.14*phase);
             lampIndicator.material=connected?green:standby;
           };
-        }else if(choice.kind==='source'){
+        }else if(darkCabinet){
           const stone=box('暗櫃石牌',.61,1.235,-2.08,.28,.32,.09,standby);
-          const light=beam([.10,1.26,-1.95],[.52,1.29,-2.08],beamMat,.028,'照到石牌的光');
-          box('暗櫃背景',.31,1.24,-2.19,.91,.34,.054,frame);
+          const light=beam([.18,1.25,well.position.z],[.61,1.25,-2.029],beamMat,.028,'照到石牌的光');
+          box('暗櫃背景',.31,1.24,-2.26,.91,.34,.054,frame);
           show=(phase,running)=>{
             const lit=Boolean(data.mode&&(data.mode==='lamp'||(running&&phase<.44)));
             stone.material=lit?ivory:standby;
