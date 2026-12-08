@@ -11,9 +11,11 @@ export const roomAt=x=>x<entryGate?0:(roomGates.findIndex(gate=>x<gate)+1||11);
 const doorway={z:-.23,half:1.16,margin:.20};
 const spawn={x:-1.92,z:.25,yaw:Math.PI/2};
 export const exitPoint = {x:35.45,z:.02};
-const passage={gateX:36.61,z:exitPoint.z,half:.95,finishX:37.55,endX:38.75};
-export const reachedExit=({x,z})=>x>=passage.finishX&&Math.abs(z-passage.z)<passage.half;
+const passage={gateX:36.61,z:exitPoint.z,half:.95,rampStart:38.25,openX:42.95,finishX:46.15,endX:50.9,rise:1.65};
+export const isOutdoors=x=>x>=passage.openX;
+export const reachedExit=({x})=>x>=passage.finishX;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const trailHeight=x=>clamp((x-passage.rampStart)/(passage.openX-passage.rampStart),0,1)*passage.rise;
 export const distance = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 export function createWorld(canvas, markers, lessons, event) {
@@ -27,7 +29,7 @@ export function createWorld(canvas, markers, lessons, event) {
   const color=hex=>B.Color3.FromHexString(hex);
   const camera=new B.FreeCamera('第三人稱鏡頭',vec(),scene);
   camera.inputs.clear();
-  camera.minZ=.045; camera.maxZ=59; camera.fov=1.13;
+  camera.minZ=.045; camera.maxZ=87; camera.fov=1.13;
   let yaw=spawn.yaw, elevation=.38, cameraBoom=2.55;
   const fill = new B.HemisphericLight('地底散射',vec(.2,1,.16),scene);
   fill.diffuse=color('#e9d6c0');fill.groundColor=color('#545366');fill.intensity=.67;
@@ -138,13 +140,57 @@ export function createWorld(canvas, markers, lessons, event) {
   box('入口牆',-4.38,2.14,0,.19,4.3,6.7,wall);
   for(const side of [-1,1]){
     box('升降井側牆',36.9,2.14,passage.z+side*2.15,.24,4.3,2.40,wall);
-    box('出口通道側牆',38,1.52,passage.z+side*1.05,2.5,3.04,.20,wall);
+    box('出口通道側牆',37.95,1.52,passage.z+side*1.05,2.16,3.04,.20,wall);
+    box('露天石坡矮牆',40.49,1.04,passage.z+side*1.05,4.93,.55,.18,wall)
+      .rotation.z=Math.atan2(passage.rise,passage.openX-passage.rampStart);
     box('出口門柱',36.72,1.52,passage.z+side*1.04,.25,3.04,.18,frame);
   }
   box('升降井門楣',36.9,3.61,passage.z,.24,1.38,2,wall);
-  box('出口通道地板',38,-.085,passage.z,2.55,.17,2.1,floor);
-  box('出口通道落地牆',39.28,1.52,passage.z,.20,3.04,2.3,wall);
-  box('出口踏線',passage.finishX,.013,passage.z,.08,.024,1.65,edge);
+  box('出口通道地板',37.46,-.085,passage.z,1.60,.17,2.1,floor);
+  box('出口通道頂部',37.95,3.03,passage.z,2.16,.18,2.27,wall);
+  const slopeLength=passage.openX-passage.rampStart;
+  box('通往地面的石坡',passage.rampStart+slopeLength/2,passage.rise/2-.094,passage.z,
+    Math.hypot(slopeLength,passage.rise),.18,2.12,floor).rotation.z=Math.atan2(passage.rise,slopeLength);
+
+  const sky=new B.StandardMaterial('戶外暮色',scene);
+  const skyTexture=new B.DynamicTexture('暮色天空',{width:1024,height:512},scene,false);
+  const skyContext=skyTexture.getContext();
+  const dusk=skyContext.createLinearGradient(0,0,0,512);
+  dusk.addColorStop(0,'#111733');dusk.addColorStop(.46,'#263955');
+  dusk.addColorStop(.58,'#826d84');dusk.addColorStop(1,'#c08b79');
+  skyContext.fillStyle=dusk;skyContext.fillRect(0,0,1024,512);
+  for(let index=0;index<145;index++){
+    skyContext.fillStyle=index%5===0?'#fff2cf':'#a0b7d4';
+    skyContext.fillRect((index*391.73)%1024,50+(index*67.37)%199,index%5===0?2:1,1);
+  }
+  skyTexture.update();
+  sky.emissiveTexture=skyTexture;sky.disableLighting=true;
+  const skyDome=B.MeshBuilder.CreateSphere('露天星空',{diameter:125,segments:24,sideOrientation:B.Mesh.BACKSIDE},scene);
+  skyDome.position=vec(33,0,0);skyDome.material=sky;
+  skyDome.setEnabled(false);
+  const turf=mat('戶外草地','#43645a','#243b36');
+  const trail=mat('戶外步道','#9e9a84','#403e39');
+  const hillside=mat('遠坡','#3a535b','#282e47');
+  const pine=mat('松林','#285548','#0c302e');
+  const bark=mat('松樹樹幹','#5e473e');
+  box('工坊前的露天草坪',57,passage.rise-.27,0,28.1,.49,35,turf);
+  box('戶外步道',47.35,passage.rise-.07,passage.z,8.83,.14,2.85,trail);
+  for(let index=0;index<8;index++){
+    const hill=B.MeshBuilder.CreateIcoSphere('遠方山脊',{radius:1,subdivisions:1,flat:true},scene);
+    hill.position=vec(63+(index%3)*3,.8,(index-3.5)*5.3);
+    hill.scaling.set(8.5,4.2+(index%3)*1.35,6.1);hill.material=hillside;
+  }
+  for(let index=0;index<12;index++){
+    const x=45.5+(index%6)*2.5, z=(index<6?-1:1)*(2.9+(index%3)*1.46);
+    const height=2.0+(index%4)*.38;
+    cyl('松樹樹幹',x,passage.rise+.52,z,.20,1.1,bark,8);
+    for(let level=0;level<3;level++){
+      const crown=B.MeshBuilder.CreateCylinder('松樹枝葉',{
+        diameterTop:0,diameterBottom:height*(.69-level*.15),height:height*.56,tessellation:9
+      },scene);
+      crown.position=vec(x,passage.rise+height*(.43+level*.21),z);crown.material=pine;
+    }
+  }
   for(let x=.35;x<37;x+=3.3){
     for(const z of [-2.91,3.00]){
       box('截石壁柱',x,2.10,z,.28,4.2,.35,frame);
@@ -267,7 +313,7 @@ export function createWorld(canvas, markers, lessons, event) {
   const benches=createBenches(B,scene,stations,lessons,box,cyl,{frame,edge,ivory,wood,blue,amber,green,standby});
   box('出口上框',36.72,3.02,passage.z,.24,.16,2.26,frame);
   box('井內琥珀燈',36.70,2.37,.02,.03,.16,.38,lampGlass);
-  const outsideSign=sign('工坊出口',39.14,1.96,passage.z,1.6,.4);
+  const outsideSign=sign('往地面 ↑',38.90,2.73,passage.z,1.58,.33);
   outsideSign.rotation.y=Math.PI/2;
   const gate=new B.TransformNode('升降門',scene);
   box('升降門木板',36.61,1.48,.02,.08,2.95,1.90,dado).parent=gate;
@@ -425,7 +471,8 @@ export function createWorld(canvas, markers, lessons, event) {
   }
 
   function clear(px,pz){
-    if(px>passage.gateX-.24&&(Math.abs(pz-passage.z)>passage.half-.20||gate.position.y<2.08))return false;
+    if(px>passage.gateX-.24&&!isOutdoors(px)
+      &&(Math.abs(pz-passage.z)>passage.half-.20||(px<passage.gateX+.26&&gate.position.y<2.08)))return false;
     return !partitions.some((divider,i)=>{
       if(Math.abs(px-divider)>=.27)return false;
       const door=i>0?roomDoors[i-1]:null;
@@ -438,9 +485,10 @@ export function createWorld(canvas, markers, lessons, event) {
     const focusY=1.02;
     let limit=2.55;
     for(let d=.12;d<=2.55;d+=.07){
-      const x=player.x+offsetX*d, z=player.z+offsetZ*d, y=focusY+height*d;
+      const x=player.x+offsetX*d, z=player.z+offsetZ*d, y=player.y+focusY+height*d;
       const obstructed=x<-4.21||x>passage.endX||z>3.07||z<-2.82
-        ||(x>passage.gateX-.16&&(Math.abs(z-passage.z)>passage.half||y>2.86||gate.position.y<y+.12))
+        ||(x>passage.gateX-.16&&x<39.03&&(Math.abs(z-passage.z)>passage.half||y>2.86))
+        ||(Math.abs(x-passage.gateX)<.16&&gate.position.y<y+.12)
         ||partitions.some((divider,i)=>{
           if(Math.abs(x-divider)>.20)return false;
           const door=i>0?roomDoors[i-1]:null;
@@ -462,13 +510,14 @@ export function createWorld(canvas, markers, lessons, event) {
       camera.setTarget(vec(x,1.29,-1.78));
       return;
     }
-    const cameraHeight=focusY+Math.max(.54,height*cameraBoom);
+    const outdoorView=clamp((player.x-passage.openX)*.8,0,1);
+    const cameraHeight=player.y+focusY+Math.max(.54,height*cameraBoom)-outdoorView*.24;
     camera.position.set(player.x+offsetX*cameraBoom,cameraHeight,player.z+offsetZ*cameraBoom);
-    camera.setTarget(vec(player.x,focusY,player.z));
+    camera.setTarget(vec(player.x-offsetX*outdoorView*.9,player.y+focusY+outdoorView*.27,player.z-offsetZ*outdoorView*.9));
   }
   function setSpawn(x,z){
     yaw=spawn.yaw;elevation=.38;cameraBoom=2.55;
-    player.set(x,0,z);
+    player.set(x,trailHeight(x),z);
     avatar.face(yaw);
     updateView(0);
   }
@@ -481,9 +530,10 @@ export function createWorld(canvas, markers, lessons, event) {
       const strafe=Number(keys.has('right'))-Number(keys.has('left'));
       const stride=3.4*dt/Math.max(1,Math.hypot(forward,strafe));
       const x=clamp(player.x+(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*stride,-4.03,passage.endX);
-      const z=clamp(player.z+(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*stride,-.99,2.78);
+      const z=clamp(player.z+(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*stride,isOutdoors(player.x)?-2.55:-.99,2.78);
       if(clear(x,player.z))player.x=x;
       if(clear(player.x,z))player.z=z;
+      player.y=trailHeight(player.x);
       event.position(player);
     }
     if(inspection!==null){
@@ -510,6 +560,7 @@ export function createWorld(canvas, markers, lessons, event) {
       light.setEnabled(separation<11);
       light.intensity=.52;
     });
+    skyDome.setEnabled(player.x>passage.gateX-1.8);
     updateView(dt);
     scene.render();
     const view=new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight);
@@ -567,6 +618,9 @@ export function createWorld(canvas, markers, lessons, event) {
     reset(){inspect(null);benches.forEach(bench=>bench.reset());setSpawn(spawn.x,spawn.z);},
     resume(index){
       if(index>0)setSpawn(roomGates[index-1]+.65,-.26);
+    },
+    resumeOutside(){
+      setSpawn(passage.finishX,passage.z);
     }
   };
 }

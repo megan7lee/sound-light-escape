@@ -26,6 +26,25 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 .orientation{position:absolute;top:14px;left:14px;display:flex;gap:.55rem;align-items:center;background:#21181be8;border:1px solid #806052;border-radius:9px;font-size:.78rem;padding:.35rem .62rem;pointer-events:none}
 .live-dot{width:.42rem;height:.42rem;background:var(--mint);box-shadow:0 0 8px #a0ffce;border-radius:50%}
 #markers{position:absolute;inset:0;pointer-events:none}
+#escape-fireworks{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--burst-radius:clamp(40px,12vw,110px)}
+.firework-burst{position:absolute;color:var(--spark)}
+.firework-burst span{
+  position:absolute;inset:0 auto auto 0;width:3px;height:10px;border-radius:3px;
+  background:currentColor;box-shadow:0 0 9px currentColor;opacity:0;
+  animation:escape-spark 1.25s var(--delay) ease-out both;
+}
+@keyframes escape-spark{
+  0%{opacity:0;transform:rotate(var(--angle)) translateY(0) scaleY(.3)}
+  14%{opacity:1}
+  56%{opacity:.9}
+  100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(var(--burst-radius) * var(--reach) * -1)) scaleY(.55)}
+}
+@media(prefers-reduced-motion:reduce){
+  .firework-burst span{
+    animation:none;opacity:.85;
+    transform:rotate(var(--angle)) translateY(calc(var(--burst-radius) * var(--reach) * -.58));
+  }
+}
 .marker{position:absolute;translate:-50% -100%;font-size:.72rem;font-weight:700;white-space:nowrap;color:var(--amber);border:1px solid #b9925f;background:#182629e8;padding:.1rem .43rem;border-radius:6px;}
 .marker.done{color:var(--mint);border-color:#729c8e}
 .world-actions{position:absolute;bottom:15px;right:15px;display:flex;gap:.38rem}
@@ -40,6 +59,10 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 .intro p:not(.eyebrow){max-width:23ch;margin-top:.9rem;color:#eddbce}
 .intro .primary{padding:.56rem 1.15rem;margin-top:1.15rem}
 .intro .boot:not(:empty){font-size:.82rem;margin-top:.56rem}
+#student-records{display:grid;gap:.2rem;max-width:19rem;margin-top:.65rem;font-size:.82rem}
+#student-records input{width:min(100%,12rem);font:inherit;color:var(--paper);background:#251d23;border:1px solid #a17a64;border-radius:6px;padding:.28rem .5rem}
+#student-records small{color:var(--muted);font-size:.76rem}
+.intro:has(#student-records:not([hidden])){overflow:auto}
 .controls{display:flex;gap:.5rem;justify-content:space-between;align-items:center;padding:.62rem .72rem;color:var(--muted);font-size:.78rem}
 .move-buttons{display:flex;gap:.32rem;touch-action:none}
 .move-buttons button{width:37px;height:37px;min-height:37px;padding:0;touch-action:none;user-select:none}

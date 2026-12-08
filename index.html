@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=music-stations">
+  <link rel="stylesheet" href="./style.css?v=outdoor-exit">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=clear-test-slot"></script>
+  <script type="module" src="./game.mjs?v=outdoor-exit"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -29,6 +29,7 @@
         <canvas id="world" tabindex="0" aria-label="用 WASD 或方向鍵操控琥珀，拖曳轉動鏡頭"></canvas>
         <div class="orientation"><span class="live-dot"></span><span id="location">寶石工坊 · 入口</span></div>
         <div id="markers" aria-hidden="true"></div>
+        <div id="escape-fireworks" aria-hidden="true"></div>
         <div class="avatar-mood" id="avatar-mood" hidden>
           <canvas id="avatar-portrait" width="128" height="128" aria-hidden="true"></canvas>
           <span id="avatar-expression">琥珀 · 專注</span>
@@ -68,6 +69,11 @@
             <p class="eyebrow">第三人稱科學密室</p>
             <h2>地下<br>寶石工坊<span>。</span></h2>
             <p>工坊熄燈了。扮演學徒琥珀，循著師傅留下的字條，在十間密室裡找線索、推理聲光機關，找回升降門的密碼。</p>
+            <div id="student-records" hidden>
+              <label for="student-code">學生代碼（選填）</label>
+              <input id="student-code" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="student-records-note">
+              <small id="student-records-note">填教師發的代碼即可回傳解謎紀錄。留白可自由試玩。</small>
+            </div>
             <button type="button" id="start" class="primary" disabled>正在準備工坊…</button>
             <p id="boot-status" class="boot" role="status"></p>
           </div>
