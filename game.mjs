@@ -12,6 +12,11 @@ const keyName='sound-light-escape-v1';
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
 const practiceCode='2468';
+const entryChime={sequence:[
+  [392,.045,.15,.015],
+  [523.25,.052,.17,.02],
+  [659.25,.06,.36]
+]};
 const soundGain=2;
 const volumeKey='sound-light-volume';
 const volumeInput=$('volume'), volumeValue=$('volume-value');
@@ -582,6 +587,7 @@ $('start').onclick=()=>{
   showExpression('focused');
   setMotion();onPosition(world.position);cameraCanvas.focus();
   if(state.escaped)showReport();
+  else playTone(entryChime);
 };
 $('reset').onclick=()=>{
   closeActivity();
