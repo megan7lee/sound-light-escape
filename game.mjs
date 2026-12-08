@@ -6,6 +6,7 @@ import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=
 
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
+const roomTimer=$('room-timer'), timerLabel=$('room-timer-label'), timerValue=$('room-timer-value');
 const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
 let session=null, draggingPart=false;
@@ -36,13 +37,17 @@ const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
 let playbackRevision=0;
 const recordingBuffers=new Map();
-let state={done:0,exitUnlocked:false,escaped:false,clues:[]};
+let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 try {
   const saved=JSON.parse(localStorage.getItem(keyName));
   if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
     const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
     const escaped=saved.done===10&&saved.escaped===true;
-    state={done:saved.done,exitUnlocked:saved.done===10&&(escaped||saved.exitUnlocked===true),escaped,clues:[...new Set(clues)]};
+    state={done:saved.done,exitUnlocked:saved.done===10&&(escaped||saved.exitUnlocked===true),escaped,clues:[...new Set(clues)],roomTimes:{}};
+    for(let index=0;index<labs.length;index++){
+      const elapsed=saved.roomTimes?.[index];
+      if(Number.isFinite(elapsed)&&elapsed>=0)state.roomTimes[index]=elapsed;
+    }
     if(saved.classRun&&validStudentCode(saved.classRun.studentCode)&&/^[\da-f-]{36}$/i.test(saved.classRun.runId)){
       state.classRun=saved.classRun;
     }
@@ -52,20 +57,31 @@ try {
 function persist(){
   try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
 }
-function checkpointRoom(){
-  const attempt=state.classRun?.attempt;
-  if(!attempt||!session?.recording||session.complete)return;
-  if(session.recordSince!==null){
-    const now=performance.now();
-    attempt.elapsedMs+=now-session.recordSince;
-    session.recordSince=document.hidden?null:now;
-  }else if(!document.hidden){
-    session.recordSince=performance.now();
+function renderRoomTime(now=performance.now()){
+  const clock=session?.clock;
+  if(!clock)return;
+  const seconds=Math.floor((clock.elapsedMs+(clock.startedAt===null?0:now-clock.startedAt))/1000);
+  const display=[Math.floor(seconds/60),seconds%60].map(value=>String(value).padStart(2,'0')).join(':');
+  if(timerValue.textContent!==display){
+    timerValue.textContent=display;
+    timerValue.dateTime=`PT${seconds}S`;
   }
-  persist();
 }
-document.addEventListener('visibilitychange',checkpointRoom);
-window.addEventListener('pagehide',checkpointRoom);
+function checkpointRoom(pause=document.hidden){
+  const clock=session?.clock;
+  if(!clock||session.complete)return;
+  const now=performance.now();
+  if(clock.startedAt!==null)clock.elapsedMs+=now-clock.startedAt;
+  clock.startedAt=pause?null:now;
+  if(!clock.review){
+    state.roomTimes[session.index]=clock.elapsedMs;
+    persist();
+  }
+  renderRoomTime(now);
+}
+document.addEventListener('visibilitychange',()=>checkpointRoom());
+window.addEventListener('pagehide',()=>checkpointRoom(true));
+window.addEventListener('pageshow',()=>checkpointRoom());
 function element(tag,text,className){
   const node=document.createElement(tag);
   if(text)node.textContent=text;
@@ -218,6 +234,7 @@ function showExpression(next){
   renderExpression(next);
 }
 window.setInterval(()=>{
+  if(session?.clock?.startedAt!=null)renderRoomTime();
   if(!playing||!world||document.hidden||resetDialog.open||!$('digit-overlay').hidden
     ||(session&&(session.index===null||session.complete)))return;
   if(!idleThinking&&!draggingPart&&!portraitPointer&&performance.now()-lastActive>10000){
@@ -251,9 +268,10 @@ function openActivity(title,tag,index=null){
 }
 function closeActivity(){
   if(!session)return;
-  checkpointRoom();
+  checkpointRoom(true);
   if(draggingPart)world.endPart(0,0,true);
   session=null;draggingPart=false;
+  roomTimer.hidden=true;
   activity.hidden=true;
   $('exit-overlay').hidden=true;
   $('digit-overlay').hidden=true;
@@ -397,10 +415,16 @@ function readClue(index){
     updateNotebook();
   }
   openActivity(episode.title,`密室 ${String(index+1).padStart(2,'0')} · 師傅的紀錄`);
+  session.readingClue=true;
   showExpression('thinking');
   const note=element('p',episode.scene,'discovered-clue');
   const actions=element('div',null,'actions');
-  actions.append(button('收進筆記，繼續探索',closeActivity,'primary'));
+  const dismiss=button('收進筆記，繼續探索',closeActivity,'primary');
+  const shortcut=element('kbd','E');
+  shortcut.setAttribute('aria-hidden','true');
+  dismiss.prepend(shortcut);
+  dismiss.setAttribute('aria-keyshortcuts','E');
+  actions.append(dismiss);
   board.append(note,actions);
   actions.firstChild.focus();
 }
@@ -409,13 +433,18 @@ function showLab(index){
   const lab=labs[index], episode=story[index], review=index<state.done;
   openActivity(lab.name,`${String(index+1).padStart(2,'0')} · ${episode.title}${review?' · 複習':''}`,index);
   const run=recordsEnabled&&!review?state.classRun:null;
+  const legacyTime=run?.attempt?.room===index?run.attempt.elapsedMs:0;
+  session.clock={
+    elapsedMs:review?0:state.roomTimes[index]??legacyTime??0,
+    startedAt:document.hidden?null:performance.now(),review
+  };
+  timerLabel.textContent='本關用時';
+  roomTimer.classList.remove('done');
+  roomTimer.hidden=false;
+  renderRoomTime();
   if(run&&run.attempt?.room!==index){
-    run.attempt={room:index,elapsedMs:0,checks:0,hints:0,firstCorrect:null};
+    run.attempt={room:index,checks:0,hints:0,firstCorrect:null};
     persist();
-  }
-  if(run){
-    session.recording=true;
-    session.recordSince=performance.now();
   }
   showExpression('thinking');
   const bench=world.bench(index);
@@ -456,8 +485,9 @@ function showLab(index){
     if(run){
       run.attempt.checks++;
       run.attempt.firstCorrect??=correct;
-      checkpointRoom();
     }
+    const complete=correct&&(!task||taskIndex===lab.tasks.length-1);
+    checkpointRoom(complete||document.hidden);
     if(!ready){
       notify(`已試 ${bench.data.seen.length} / ${bench.pieces.length} 種。先把四種都試一次，再檢查機關。`,'bad');
       return;
@@ -479,17 +509,19 @@ function showLab(index){
     }
     if(!review&&index===state.done){
       if(run){
-        const {checks,hints,firstCorrect,elapsedMs}=run.attempt;
+        const {checks,hints,firstCorrect}=run.attempt;
         submitRecord({
           id:`${run.runId}:${index+1}`,runId:run.runId,studentCode:run.studentCode,
           room:index+1,roomName:lab.name,cleared:true,firstCorrect,checks,hints,
-          seconds:Math.round(elapsedMs/1000)
+          seconds:Math.floor(session.clock.elapsedMs/1000)
         });
         delete run.attempt;
       }
       state.done++;persist();updateNotebook();
     }
     session.complete=true;
+    timerLabel.textContent='解謎用時';
+    roomTimer.classList.add('done');
     showExpression('happy');
     const clue=digits.find(([slot])=>slot===index);
     notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
@@ -701,7 +733,7 @@ $('cancel-reset').onclick=()=>resetDialog.close();
 $('confirm-reset').onclick=()=>{
   $('escape-fireworks').replaceChildren();
   replayingExit=false;
-  clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[]};
+  clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
   studentCode.readOnly=false;
   studentCode.value='';
   studentCode.setCustomValidity('');
@@ -723,13 +755,16 @@ document.addEventListener('keydown',e=>{
     else closeActivity();
     return;
   }
-  if(!playing||session||resetDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!playing||resetDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.code==='KeyE'&&!e.repeat){
+    if(session?.readingClue){e.preventDefault();closeActivity();}
+    else if(!session){e.preventDefault();use();}
+    return;
+  }
+  if(session)return;
   if(controls[e.code]){
     if(!e.repeat)markActivity();
     e.preventDefault();held.add(e.code);
-  }else if(e.code==='KeyE'&&!e.repeat){
-    e.preventDefault();use();
-
   }
 });
 document.addEventListener('keyup',e=>held.delete(e.code));

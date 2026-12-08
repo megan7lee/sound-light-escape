@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=outdoor-exit">
+  <link rel="stylesheet" href="./style.css?v=room-timer">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=outdoor-exit"></script>
+  <script type="module" src="./game.mjs?v=room-timer-clue-key"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -28,6 +28,10 @@
       <div class="screen" id="screen">
         <canvas id="world" tabindex="0" aria-label="用 WASD 或方向鍵操控琥珀，拖曳轉動鏡頭"></canvas>
         <div class="orientation"><span class="live-dot"></span><span id="location">寶石工坊 · 入口</span></div>
+        <div class="room-timer" id="room-timer" hidden>
+          <span id="room-timer-label">本關用時</span>
+          <time id="room-timer-value" role="timer" aria-labelledby="room-timer-label" datetime="PT0S">00:00</time>
+        </div>
         <div id="markers" aria-hidden="true"></div>
         <div id="escape-fireworks" aria-hidden="true"></div>
         <div class="avatar-mood" id="avatar-mood" hidden>
