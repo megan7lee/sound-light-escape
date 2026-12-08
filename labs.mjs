@@ -3,9 +3,9 @@ import { curriculum } from './curriculum.mjs?v=underwater-medium';
 const ink='#f4fbfa', dim='#c1d6da', border='#58717c';
 const W=620,H=170;
 export const mirrorLayout={
-  source:{x:-.79,z:-1.49},
+  source:{x:-.90,z:-1.99},
   mirror:{x:0,z:-2.25},
-  target:{x:.78,z:-1.46}
+  target:{x:1.44,z:-1.834,radius:.12}
 };
 export function reflectedDirection(angle){
   const {source,mirror}=mirrorLayout;
@@ -20,8 +20,8 @@ export function reflectedDirection(angle){
 export function mirrorHitsTarget(angle){
   const {mirror,target}=mirrorLayout;
   const ray=reflectedDirection(angle);
-  const distance=(target.z-mirror.z)/ray.z;
-  return distance>0&&Math.abs(mirror.x+ray.x*distance-target.x)<=.105;
+  const distance=(target.x-mirror.x)/ray.x;
+  return distance>0&&Math.abs(mirror.z+ray.z*distance-target.z)<=target.radius;
 }
 const testedAll=(s,tools)=>Object.keys(tools).every(id=>s.seen.includes(id));
 const outcome=(label,test)=>({label,test});
@@ -112,12 +112,12 @@ export const labs=[
   },
   {
     name:'鏡面反射', group:'光線', concept:'鏡面會改變光的行進方向',
-    instruction:'轉動鏡面，讓反射光轉向感應點。',
+    instruction:'轉動鏡面，讓藍色反射光照到牆上的圓形感應點。',
     hint:'看兩段光在鏡面上相接的位置。轉動鏡子時，哪一段改變方向？',
     initial:{slots:[-12]},
     presets:[['角度甲',[-12]],['角度乙',[-6]],['角度丙',[7]],['角度丁',[0]]],
     sliders:[['鏡面角度',-14,12,1,'°']],
-    feedback:s=>mirrorHitsTarget(s.slots[0])?'反射光照到感應點了。':'黃線照向鏡面，藍線從鏡面轉向。再觀察藍線的落點。',
+    feedback:s=>mirrorHitsTarget(s.slots[0])?'牆上感應點亮起了。按「檢查機關」。':'沿著藍色反射光看它落在哪裡。轉動鏡面，讓藍線照到牆上的圓形感應點。',
     result:outcome('光碰到鏡面後反射回原來的空間。轉動鏡面，反射光的方向也會改變。',s=>mirrorHitsTarget(s.slots[0])),
   },
   appliedLab(curriculum[7]),

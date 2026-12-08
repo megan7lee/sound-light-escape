@@ -1,4 +1,4 @@
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools } from './labs.mjs?v=underwater-medium';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools } from './labs.mjs?v=wall-receiver';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -260,18 +260,25 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       };
     }else if(index===6){
       const {source,mirror,target}=mirrorLayout;
-      const height=1.33;
+      const height=1.46;
       const start=[source.x,height,source.z],center=[mirror.x,height,mirror.z],end=[target.x,height,target.z];
-      const mount=joint('鏡面',mirror.x,1.23,mirror.z);
-      localBox(mount,'鏡框',0,.10,-.047,.49,.29,.093,edge);
-      localBox(mount,'鏡面',0,.10,-.012,.41,.22,.022,blue);
+      const mount=joint('鏡面',mirror.x,1.25,mirror.z);
+      localBox(mount,'鏡框',0,.18,-.047,.49,.39,.093,edge);
+      localBox(mount,'鏡面',0,.18,-.012,.41,.32,.022,blue);
       part(mount,'鏡面','rotate',0);
       cyl('鏡座',mirror.x,1.09,mirror.z,.36,.075,wood);
       lamp(start,center);
-      landmark('感應點',target.x,1.58,target.z);
-      const receptor=cyl('感應點',target.x,height-.048,target.z,.20,.095,standby);
-      const detectorBase=cyl('感應器底座',target.x,1.11,target.z,.27,.088,edge);
-      detectorBase.scaling.z=.88;
+      let lit=false;
+      landmark('牆上感應點',target.x-.08,height+.25,target.z,'target',()=>!lit);
+      landmark('感應點已亮起',target.x-.08,height+.25,target.z,'target',()=>lit);
+      box('牆上感應器底板',target.x+.05,height,target.z,.09,.49,.49,frame);
+      const rim=cyl('感應器環形外框',target.x+.03,height,target.z,.40,.064,edge);
+      rim.rotation.z=Math.PI/2;
+      const receptor=cyl('圓形感應燈',target.x+.009,height,target.z,.28,.036,standby);
+      receptor.rotation.z=Math.PI/2;
+      const litMaterial=new B.StandardMaterial('感應器亮綠燈',scene);
+      litMaterial.emissiveColor=B.Color3.FromHexString('#85ffae');
+      litMaterial.disableLighting=true;
       landmark('入射光',source.x*.5,height+.16,(source.z+mirror.z)/2,'source');
       const reflectionLabel=landmark('反射光',target.x*.5,height+.18,(target.z+mirror.z)/2,'target');
       beam(start,center)();
@@ -280,11 +287,12 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         const angle=data.slots[0];
         mount.rotation.y=angle*Math.PI/180;
         const ray=reflectedDirection(angle);
-        const length=Math.min((target.z-mirror.z)/ray.z,1.16/ray.x);
+        const length=Math.min((target.x-mirror.x)/ray.x,ray.z>0?(-1.08-mirror.z)/ray.z:Infinity);
         const tip=[mirror.x+ray.x*length,height,mirror.z+ray.z*length];
         reflected(center,tip);
         reflectionLabel.position.set(x+(mirror.x+tip[0])*.5,height+.17,(mirror.z+tip[2])*.5);
-        receptor.material=lab.result.test(data)?green:standby;
+        lit=lab.result.test(data);
+        receptor.material=lit?litMaterial:standby;
       };
     }
     lab.presets?.forEach(([label,values],i)=>{
