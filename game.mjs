@@ -1,12 +1,13 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=wall-receiver';
-import { story } from './story.mjs?v=clear-test-slot';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=outdoor-exit';
+import { labs, drawLab } from './labs.mjs?v=sound-speed';
+import { story } from './story.mjs?v=sound-speed';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=sound-speed';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=1';
 
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
 const roomTimer=$('room-timer'), timerLabel=$('room-timer-label'), timerValue=$('room-timer-value');
+const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value');
 const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
 let session=null, draggingPart=false;
@@ -57,15 +58,29 @@ try {
 function persist(){
   try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
 }
+function formatTime(seconds){
+  return [Math.floor(seconds/60),seconds%60].map(value=>String(value).padStart(2,'0')).join(':');
+}
+function setTimerValue(node,elapsedMs){
+  const seconds=Math.floor(elapsedMs/1000);
+  const display=formatTime(seconds);
+  if(node.textContent!==display){
+    node.textContent=display;
+    node.dateTime=`PT${seconds}S`;
+  }
+}
+function storedTotal(){
+  return Object.values(state.roomTimes).reduce((sum,value)=>sum+value,0);
+}
 function renderRoomTime(now=performance.now()){
   const clock=session?.clock;
-  if(!clock)return;
-  const seconds=Math.floor((clock.elapsedMs+(clock.startedAt===null?0:now-clock.startedAt))/1000);
-  const display=[Math.floor(seconds/60),seconds%60].map(value=>String(value).padStart(2,'0')).join(':');
-  if(timerValue.textContent!==display){
-    timerValue.textContent=display;
-    timerValue.dateTime=`PT${seconds}S`;
+  let total=storedTotal();
+  if(clock){
+    const elapsed=clock.elapsedMs+(clock.startedAt===null?0:now-clock.startedAt);
+    setTimerValue(timerValue,elapsed);
+    if(!clock.review)total+=elapsed-(state.roomTimes[session.index]??0);
   }
+  setTimerValue(totalTimerValue,total);
 }
 function checkpointRoom(pause=document.hidden){
   const clock=session?.clock;
@@ -513,7 +528,8 @@ function showLab(index){
         submitRecord({
           id:`${run.runId}:${index+1}`,runId:run.runId,studentCode:run.studentCode,
           room:index+1,roomName:lab.name,cleared:true,firstCorrect,checks,hints,
-          seconds:Math.floor(session.clock.elapsedMs/1000)
+          seconds:Math.floor(session.clock.elapsedMs/1000),
+          totalSeconds:Math.floor(storedTotal()/1000)
         });
         delete run.attempt;
       }
@@ -542,14 +558,23 @@ function showLab(index){
     if(!graph)return;
     drawLab(graph.getContext('2d'),lab.draw(bench.data),graph.width,graph.height,.95);
     const label=lab.feedback(bench.data);
-    graph.setAttribute('aria-label',bench.data.mode?label:'觀測屏，尚未操作機關');
+    const moving=lab.choice?.kind==='medium'&&bench.data.mode&&bench.data.mode!=='vacuum';
+    const transmission=moving?(bench.data.transmission>=1?' 傳播已抵達聆聽端。':' 傳播中。'):'';
+    graph.setAttribute('aria-label',bench.data.mode?label+transmission:'觀測屏，尚未操作機關');
   }
   session.onChange=sound=>{
     updateGraph();
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
     const progress=bench.well&&!lab.tasks?` 已試 ${bench.data.seen.length} / 4 種。`:'';
     notify(lab.feedback(bench.data)+progress);
-    if(sound)playTone(lab.audio?.[bench.data.mode]);
+    if(sound){
+      if(lab.choice?.kind==='medium')stopTone();
+      else playTone(lab.audio?.[bench.data.mode]);
+    }
+  };
+  session.observeTransmission=arrived=>{
+    updateGraph();
+    if(arrived)playTone(lab.audio?.[bench.data.mode]);
   };
   actions.append(hint,check);
   const narrative=element('details',null,'clue-note');
@@ -596,6 +621,9 @@ function showReport(retried=false){
   openActivity('成功逃出寶石工坊','任務完成');
   showExpression('happy');
   board.append(element('div','10 / 10','report-count'),element('p','琥珀拼起四塊銅片的數字，成功打開升降門，帶著整本觀察紀錄回到地面。'));
+  if(Object.keys(state.roomTimes).length){
+    board.append(element('p','總解謎用時 '+formatTime(Math.floor(storedTotal()/1000)),'report-time'));
+  }
   const feedback=element('p','聲音來自振動，可以透過空氣、水或固體傳播。光會直線前進，碰到鏡面會反射。','feedback good');
   const actions=element('div',null,'actions');
   if(retried){
@@ -718,6 +746,7 @@ $('start').onclick=()=>{
   if(state.escaped)world.resumeOutside();
   else world.resume(state.done);
   playing=true;intro.hidden=true;
+  gameTimers.hidden=false;renderRoomTime();
   showExpression('focused');
   setMotion();onPosition(world.position);cameraCanvas.focus();
   if(state.escaped)showReport();
@@ -738,6 +767,7 @@ $('confirm-reset').onclick=()=>{
   studentCode.value='';
   studentCode.setCustomValidity('');
   if(recordsEnabled){playing=false;intro.hidden=false;setMotion();}
+  gameTimers.hidden=!playing;renderRoomTime();
   persist();world?.reset();
   updateNotebook();resetDialog.close();
   if(world)onPosition(world.position);
@@ -817,7 +847,8 @@ try{
   world=createWorld(cameraCanvas,$('markers'),labs,{
     moves:()=>new Set([...held].map(k=>controls[k]).concat([...touch.values()])),
     position:onPosition,
-    mechanism(index,sound){if(session?.index===index&&!session.complete)session.onChange(sound);}
+    mechanism(index,sound){if(session?.index===index&&!session.complete)session.onChange(sound);},
+    transmission(index,arrived){if(session?.index===index&&!session.complete)session.observeTransmission(arrived);}
   });
   updateNotebook();
   if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);

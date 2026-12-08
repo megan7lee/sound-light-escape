@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=clear-test-slot';
+import { createBenches } from './bench.mjs?v=sound-speed';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -539,7 +539,9 @@ export function createWorld(canvas, markers, lessons, event) {
     if(inspection!==null){
       const {x}=stations[inspection];
       const bench=benches[inspection];
-      if(bench.idle(performance.now()/1000))event.mechanism(inspection,false);
+      const observation=bench.idle(performance.now()/1000);
+      if(observation===true)event.mechanism(inspection,false);
+      else if(observation)event.transmission(inspection,observation==='arrived');
       const target=reach&&(drag||performance.now()<reachUntil)?reach:null;
       const px=target?clamp(target.x+.20,x-1.13,x+1.22):x+.96;
       const pz=target?(inspection===5?-1.06:-1.20):-.97;

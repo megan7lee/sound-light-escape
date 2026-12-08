@@ -1,4 +1,10 @@
-import { curriculum } from './curriculum.mjs?v=underwater-medium';
+import { curriculum } from './curriculum.mjs?v=sound-speed';
+
+// 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
+export const soundSpeeds={air:343,water:1480,wood:3800};
+export function transmissionSeconds(medium){
+  return Object.hasOwn(soundSpeeds,medium)?3.8*soundSpeeds.air/soundSpeeds[medium]:Infinity;
+}
 
 const ink='#f4fbfa', dim='#c1d6da', border='#58717c';
 const W=620,H=170;
@@ -71,7 +77,7 @@ function appliedLab(spec){
     recordingNote:kind==='animal'?'拖入樣本可聽現場錄音片段。':'',
     result:outcome(conclusion,s=>tasks?Boolean(s.mode):testedAll(s,options)&&s.mode===answer),
     audio:soundExamples[kind],
-    draw:s=>({kind,mode:s.mode,option:options[s.mode],seen:s.seen})
+    draw:s=>({kind,mode:s.mode,option:options[s.mode],seen:s.seen,transmission:s.transmission})
   };
 }
 
@@ -163,9 +169,9 @@ export function drawLab(ctx,config,width=W,height=H,phase=0){
   ctx.restore();
 }
 
-function drawChoice(ctx,{kind,mode,option,seen},phase){
+function drawChoice(ctx,{kind,mode,option,seen,transmission},phase){
   if(kind==='medium'){
-    drawMedium(ctx,mode,seen,phase);
+    drawMedium(ctx,mode,seen,transmission);
     return;
   }
   if(!option){text(ctx,'把零件放入測試座',22,45,ink,28);return;}
@@ -217,22 +223,23 @@ function drawChoice(ctx,{kind,mode,option,seen},phase){
   }
 }
 
-function drawMedium(ctx,mode,seen,phase){
+function drawMedium(ctx,mode,seen,transmission=0){
   const routes=[
     ['air','空氣','#e5eee8'],['water','水','#65daff'],
     ['wood','木頭','#ffc686'],['vacuum','真空','#929da7']
   ];
   const [,label,color]=routes.find(([id])=>id===mode)??[null,'等候測試',dim];
-  const received=mode&&mode!=='vacuum';
-  text(ctx,label,234,37,color,27);
+  const speed=soundSpeeds[mode];
+  text(ctx,'同距離・慢動作',22,36,dim,23);
+  text(ctx,speed?`${label} 約 ${speed.toLocaleString('zh-TW')} 公尺／秒`:label,250,37,color,25);
   text(ctx,'發聲端',20,89,ink,26);
   text(ctx,'聆聽端',500,89,ink,26);
-  if(received){
-    line(ctx,[[126,80],[486,80]],color,4);
-    for(let i=0;i<3;i++){
-      const x=136+((phase+i/3)%1)*340;
-      line(ctx,[[x-8,72],[x,80],[x-8,88]],color,4);
-    }
+  if(speed){
+    const end=136+338*transmission;
+    line(ctx,[[126,80],[486,80]],dim,3);
+    line(ctx,[[126,80],[end,80]],color,4);
+    dot(ctx,end,80,7,color);
+    if(transmission>=1)text(ctx,'抵達',506,119,color,21);
   }else if(mode==='vacuum'){
     line(ctx,[[126,80],[266,80]],color,3);
     line(ctx,[[354,80],[486,80]],color,3);

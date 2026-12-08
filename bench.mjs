@@ -1,4 +1,4 @@
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools } from './labs.mjs?v=wall-receiver';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=sound-speed';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -157,6 +157,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         drum.scaling.z=.85;
         cyl('鼓面',0,1.344,-2.11,.60,.027,ivory).scaling.z=.85;
       }else if(choice){
+        const medium=choice.kind==='medium';
         const lampIndicator=box('測試狀態燈',darkCabinet?1.02:.78,1.15,-2.12,.13,.16,.13,standby);
         let show=()=>{};
         if(choice.kind==='medium'||choice.kind==='phone'){
@@ -188,7 +189,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             clip.setEnabled(mode==='held');
             movingSignal.setEnabled(Boolean(connected&&running));
             movingSignal.position.x=x+(phone?1:-1)*(-.57+1.14*phase);
-            lampIndicator.material=connected?green:standby;
+            lampIndicator.material=connected&&(phone||phase>=1)?green:standby;
           };
         }else if(darkCabinet){
           const stone=box('暗櫃石牌',.61,1.235,-2.08,.28,.32,.09,standby);
@@ -218,12 +219,23 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
           lampIndicator.material=data.mode?green:standby;
           started=animate?performance.now()/1000:0;
           lastDraw=0;
-          show(0,animate);
+          if(medium)data.transmission=animate?0:data.transmission??0;
+          show(medium?data.transmission:0,animate);
         };
         idle=now=>{
           if(!started||now-lastDraw<.07)return false;
           lastDraw=now;
           const elapsed=now-started;
+          if(medium){
+            const duration=transmissionSeconds(data.mode);
+            const phase=Math.min(1,elapsed/duration);
+            const arrived=data.transmission<1&&phase>=1;
+            data.transmission=phase;
+            show(phase,phase<1);
+            monitor(phase);
+            if(phase>=1||(!Number.isFinite(duration)&&elapsed>=1))started=0;
+            return arrived?'arrived':'transmitting';
+          }
           const animationDuration=choice.kind==='source'?2.6:1.75;
           const running=elapsed<animationDuration;
           const phase=choice.kind==='source'?Math.min(.95,elapsed/animationDuration):elapsed%1.2/1.2;

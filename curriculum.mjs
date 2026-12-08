@@ -14,10 +14,10 @@ export const curriculum={
   3:{
     name:'聲音走哪條路',group:'聲音',concept:'固體、液體和氣體都能傳聲',
     well:'傳聲測試槽',kind:'medium',answer:'water',
-    conclusion:'空氣、水、木頭都能傳聲，分別是氣體、液體和固體。真空沒有可以傳聲的物質。',
+    conclusion:'在這組樣本中，聲音沿木紋傳得最快，其次是水，最後是空氣。真空沒有可以傳聲的物質。',
     options:{
       air:option('空氣','同學隔著空氣講話時，聲音會透過空氣傳播。'),
-      wood:option('木頭','敲擊木門時，振動可以沿著木頭傳播。'),
+      wood:option('木頭','觀察振動沿木紋傳到另一端。木材不同，傳播速度也會不同。'),
       water:option('水','聲音可以透過水傳播。'),
       vacuum:option('真空','聲源仍在振動。真空中沒有可以傳遞振動的物質。')
     }

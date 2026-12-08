@@ -1,7 +1,7 @@
 const RECORD_SHEET = '解謎紀錄';
 const HEADERS = [
   '紀錄編號', '寫入時間', '學生代碼', '遊玩編號', '關卡編號', '關卡名稱',
-  '是否解開', '首次檢查是否答對', '檢查次數', '提示次數', '解謎秒數'
+  '是否解開', '首次檢查是否答對', '檢查次數', '提示次數', '解謎秒數', '累計解謎秒數'
 ];
 const ROOM_NAMES = [
   '橡皮筋的祕密', '鼓面的大小聲', '動物的聲音訊息', '聲音走哪條路', '暗櫃裡的光源',
@@ -19,8 +19,14 @@ function setupRecords() {
     sheet.getRange('C:C').setNumberFormat('@');
   } else {
     const actual = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
-    if (HEADERS.some((heading, index) => heading !== actual[index])) {
+    if (HEADERS.slice(0, -1).some((heading, index) => heading !== actual[index])) {
       throw new Error('「解謎紀錄」有不同表頭。請先保留既有工作表並將它重新命名。');
+    }
+    const totalHeader = HEADERS[HEADERS.length - 1];
+    if (actual[HEADERS.length - 1] !== totalHeader) {
+      const totalColumn = sheet.getRange(1, HEADERS.length, sheet.getLastRow(), 1);
+      if (!totalColumn.isBlank()) throw new Error('L 欄已有資料，請先移到右側再執行 setupRecords。');
+      sheet.getRange(1, HEADERS.length).setValue(totalHeader).setFontWeight('bold');
     }
   }
   PropertiesService.getScriptProperties().setProperty('RECORDS_SHEET_ID', spreadsheet.getId());
@@ -41,13 +47,17 @@ function doPost(e) {
     lock.waitLock(8000);
     try {
       const sheet = SpreadsheetApp.openById(sheetId).getSheetByName(RECORD_SHEET);
+      if (sheet.getRange(1, HEADERS.length).getValue() !== HEADERS[HEADERS.length - 1]) {
+        return reply_({ok:false});
+      }
       const lastRow = sheet.getLastRow();
       const exists = lastRow > 1 && sheet.getRange(2, 1, lastRow - 1, 1)
         .createTextFinder(record.id).matchEntireCell(true).findNext();
       if (!exists) {
         sheet.appendRow([
           record.id, new Date(), record.studentCode, record.runId, record.room,
-          ROOM_NAMES[record.room - 1], true, record.firstCorrect, record.checks, record.hints, record.seconds
+          ROOM_NAMES[record.room - 1], true, record.firstCorrect, record.checks, record.hints,
+          record.seconds, record.totalSeconds ?? ''
         ]);
         SpreadsheetApp.flush();
       }
@@ -63,13 +73,14 @@ function doPost(e) {
 
 function isValid_(record) {
   if (!record || typeof record !== 'object') return false;
-  const {runId,studentCode,room,cleared,firstCorrect,checks,hints,seconds} = record;
+  const {runId,studentCode,room,cleared,firstCorrect,checks,hints,seconds,totalSeconds} = record;
   return typeof runId === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(runId)
     && typeof studentCode === 'string' && /^[A-Z0-9][A-Z0-9_-]{0,23}$/.test(studentCode)
     && Number.isInteger(room) && room >= 1 && room <= ROOM_NAMES.length
     && record.id === runId + ':' + room && cleared === true && typeof firstCorrect === 'boolean'
     && Number.isSafeInteger(checks) && checks >= 1 && Number.isSafeInteger(hints) && hints >= 0
-    && Number.isSafeInteger(seconds) && seconds >= 0;
+    && Number.isSafeInteger(seconds) && seconds >= 0
+    && (totalSeconds === undefined || (Number.isSafeInteger(totalSeconds) && totalSeconds >= seconds));
 }
 
 function reply_(result) {

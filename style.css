@@ -24,14 +24,15 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 #world{position:absolute;inset:0;height:100%;width:100%;display:block;outline:none;touch-action:none;cursor:grab}
 #world:active{cursor:grabbing}
 .orientation{position:absolute;top:14px;left:14px;display:flex;gap:.55rem;align-items:center;background:#21181be8;border:1px solid #806052;border-radius:9px;font-size:.78rem;padding:.35rem .62rem;pointer-events:none}
-.room-timer{
-  position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center;gap:.5rem;
+.game-timers{
+  position:absolute;top:12px;right:12px;z-index:2;display:grid;gap:.14rem;
   padding:.25rem .6rem;border:1px solid #94735a;border-radius:8px;background:#21181bf2;
-  color:var(--paper);font-size:.78rem;line-height:1.45;pointer-events:none;
+  color:var(--paper);font-size:.78rem;line-height:1.4;pointer-events:none;
 }
+.room-timer{display:flex;justify-content:space-between;gap:.55rem}
 .room-timer time{color:#ffd494;font-weight:750;font-variant-numeric:tabular-nums}
 .room-timer.done time{color:var(--mint)}
-@media(max-width:440px){.room-timer{top:7px;right:7px;font-size:.72rem;padding:.2rem .36rem}}
+@media(max-width:440px){.game-timers{top:7px;right:7px;font-size:.72rem;padding:.2rem .36rem}}
 .live-dot{width:.42rem;height:.42rem;background:var(--mint);box-shadow:0 0 8px #a0ffce;border-radius:50%}
 #markers{position:absolute;inset:0;pointer-events:none}
 #escape-fireworks{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--burst-radius:clamp(40px,12vw,110px)}
