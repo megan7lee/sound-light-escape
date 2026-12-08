@@ -8,7 +8,7 @@
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=sound-speed-totals">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=keyboard-actions"></script>
+  <script type="module" src="./game.mjs?v=exit-shortcut"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -69,7 +69,7 @@
               <p id="exit-feedback" role="status"></p>
               <div class="exit-actions">
                 <button id="close-exit" type="button">返回工坊</button>
-                <button type="submit" class="primary">解鎖</button>
+                <button id="unlock-exit" type="submit" class="primary" aria-keyshortcuts="E Enter"><kbd aria-hidden="true">E</kbd>解鎖</button>
               </div>
             </form>
           </section>

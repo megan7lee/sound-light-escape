@@ -693,12 +693,12 @@ function showExit(practice=false){
   if(session)closeActivity();
   clearMoves();
   if(document.pointerLockElement)document.exitPointerLock();
-  session={index:null,exit:true,practice};
+  session={index:null,exit:true,practice,interactionButton:$('unlock-exit')};
   $('exit-context').textContent=practice?'密碼鎖練習':'升降井';
   $('close-exit').textContent=practice&&state.escaped?'返回成果':'返回工坊';
   $('exit-instructions').textContent=practice&&!state.escaped
-    ?'使用練習密碼 '+practiceCode+'。解鎖後會保留你目前的關卡進度。'
-    :'依序輸入工坊筆記裡的四個數字。';
+    ?'輸入練習密碼 '+practiceCode+'，按 E 或 Enter 解鎖。'
+    :'依序輸入工坊筆記裡的四個數字，按 E 或 Enter 解鎖。';
   $('exit-overlay').hidden=false;
   $('world-actions').hidden=true;
   $('walk-controls').hidden=true;
@@ -784,12 +784,13 @@ document.addEventListener('keydown',e=>{
     else closeActivity();
     return;
   }
-  if(!playing||resetDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(resetDialog.open||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
   if(e.code==='KeyE'&&!e.repeat){
     if(session?.interactionButton){e.preventDefault();session.interactionButton.click();}
-    else if(!session){e.preventDefault();use();}
+    else if(playing&&!session){e.preventDefault();use();}
     return;
   }
+  if(!playing)return;
   if(session?.canWalkAway&&controls[e.code]&&!e.repeat)closeActivity();
   if(session)return;
   if(controls[e.code]){
