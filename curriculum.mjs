@@ -1,0 +1,75 @@
+const option=(label,message)=>({label,message});
+export const curriculum={
+  2:{
+    name:'動物的聲音訊息',group:'聲音',concept:'動物利用聲音傳遞訊息',
+    well:'錄音臺',kind:'animal',answer:'cricket',
+    conclusion:'動物能用聲音傳遞訊息。雄蟋蟀摩擦翅膀發聲，可以吸引同伴。',
+    options:{
+      cricket:option('蟋蟀','雄蟋蟀摩擦翅膀發出鳴聲，吸引雌蟋蟀。'),
+      cicada:option('蟬','雄蟬常用腹部的發音構造鳴叫，吸引雌蟬。'),
+      frog:option('青蛙','雄蛙的鳴叫可以吸引同伴。'),
+      bird:option('大山雀','這段是雄性大山雀的鳴唱。鳥類可以用鳴唱傳遞訊息。')
+    }
+  },
+  3:{
+    name:'聲音走哪條路',group:'聲音',concept:'固體、液體和氣體都能傳聲',
+    well:'傳聲測試槽',kind:'medium',answer:'water',
+    conclusion:'空氣、水、木頭都能傳聲，分別是氣體、液體和固體。真空沒有可以傳聲的物質。',
+    options:{
+      air:option('空氣','同學隔著空氣講話時，聲音會透過空氣傳播。'),
+      wood:option('木頭','敲擊木門時，振動可以沿著木頭傳播。'),
+      water:option('水','聲音可以透過水傳播。'),
+      vacuum:option('真空','聲源仍在振動。真空中沒有可以傳遞振動的物質。')
+    }
+  },
+  4:{
+    name:'暗櫃裡的光源',group:'光線',concept:'物體自行發光或反射光後才看得見',
+    well:'暗櫃試驗槽',kind:'source',answer:'lamp',
+    conclusion:'能自行發光的物體叫光源。有光照在其他物體上，反射的光進入眼睛，我們才看得見它。',
+    options:{
+      gem:option('寶石','外燈亮時看得到寶石。關掉外燈，寶石自己不會發光。'),
+      mirror:option('鏡片','外燈亮時能反射光。關掉外燈，鏡片不會自己發光。'),
+      lamp:option('亮著的手電筒','關掉外燈，手電筒仍會發光，也能照亮旁邊的石牌。'),
+      coin:option('銅片','外燈亮時看得到銅片。關掉外燈就看不到了。')
+    }
+  },
+  7:{
+    name:'工坊聲光值班',group:'聲光應用',concept:'聲光可以警示、指示、裝飾或娛樂',
+    well:'值班裝置座',kind:'signal',
+    conclusion:'不同的聲音和光可以提醒危險、指示方向、裝飾場景或帶來娛樂。',
+    options:{
+      alarm:option('警示鈴','警示鈴發出聲音，提醒附近的人注意。'),
+      beacon:option('出口指示燈','指示燈讓人看清楚出口方向。'),
+      garland:option('裝飾燈串','燈串點亮後裝飾入口。'),
+      music:option('音樂盒','音樂盒播放旋律，讓人欣賞。')
+    },
+    tasks:[
+      ['alarm','第一段：礦車快轉進看不到人的彎道。請讓附近的人先注意。'],
+      ['beacon','第二段：工坊熄燈後，大家需要看清楚出口在哪裡。'],
+      ['garland','第三段：把入口布置得像節慶，讓來訪的人看見裝飾。'],
+      ['music','第四段：休息時，大家想聽一小段表演。']
+    ]
+  },
+  8:{
+    name:'接通傳聲筒',group:'聲光應用',concept:'繃緊的線可以把杯底的振動傳出去',
+    well:'傳聲筒測試座',kind:'phone',answer:'taut',
+    conclusion:'說話使杯底振動，振動沿著繃緊的線傳到另一個杯底，最後傳到耳朵。',
+    options:{
+      loose:option('鬆弛的線','線鬆鬆垂下，另一個杯底收到的振動很微弱。'),
+      broken:option('斷開的線','線中間斷開，振動無法沿線傳到另一個杯底。'),
+      held:option('捏住中段','線雖繃緊，捏住中段會妨礙振動傳過去。'),
+      taut:option('拉緊接通','杯底振動沿著繃緊的線傳到另一個杯底，可以聽見。')
+    }
+  },
+  9:{
+    name:'鏡中的寶石展',group:'聲光應用',concept:'兩面鏡子多次反射形成多個影像',
+    well:'雙面鏡轉盤',kind:'mirrors',answer:'60',
+    conclusion:'光能在兩面鏡子之間多次反射。這個展臺的寶石放在中線上，鏡子夾角越小，看到的影像通常越多。',
+    options:{
+      '45':{...option('45°','數到 7 個鏡中影像。'),images:7},
+      '60':{...option('60°','數到 5 個鏡中影像。'),images:5},
+      '90':{...option('90°','數到 3 個鏡中影像。'),images:3},
+      '120':{...option('120°','數到 2 個鏡中影像。'),images:2}
+    }
+  }
+};

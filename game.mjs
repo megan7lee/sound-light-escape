@@ -1,0 +1,680 @@
+import { expressions, drawPortrait } from './expressions.mjs';
+import { labs, drawLab } from './labs.mjs?v=underwater-medium';
+import { story } from './story.mjs?v=underwater-medium';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt } from './world.mjs?v=underwater-medium';
+
+const $=id=>document.getElementById(id);
+const portrait=$('avatar-portrait');
+const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
+let session=null, draggingPart=false;
+const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
+const keyName='sound-light-escape-v1';
+const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
+const code=digits.map(([,digit])=>digit).join('');
+const practiceCode='2468';
+const soundGain=2;
+const volumeKey='sound-light-volume';
+const volumeInput=$('volume'), volumeValue=$('volume-value');
+let volumePercent=100,lastAudibleVolume=100,masterGain;
+try{
+  const saved=localStorage.getItem(volumeKey);
+  if(saved!==null&&/^\d{1,3}$/.test(saved)&&Number(saved)<=Number(volumeInput.max)){
+    volumePercent=Number(saved);
+  }
+}catch{}
+if(volumePercent>0)lastAudibleVolume=volumePercent;
+const groups=['聲音','光線','聲光應用'];
+const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
+const held=new Set(), touch=new Map();
+let world, playing=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
+let playbackRevision=0;
+const recordingBuffers=new Map();
+let state={done:0,escaped:false,clues:[]};
+try {
+  const saved=JSON.parse(localStorage.getItem(keyName));
+  if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
+    const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
+    state={done:saved.done,escaped:saved.done===10&&saved.escaped===true,clues:[...new Set(clues)]};
+  }
+} catch {}
+
+function persist(){
+  try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
+}
+function element(tag,text,className){
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+}
+function button(label,handler,style){
+  const item=element('button',label,style);
+  item.type='button';
+  item.addEventListener('click',handler);
+  return item;
+}
+function announce(text){
+  if(text===lastGuide)return;
+  guide.textContent=text;lastGuide=text;
+}
+function updateNotebook(){
+  $('progress-text').textContent=`${state.done} / 10`;
+  $('bar').style.width=`${state.done*10}%`;
+  $('bar').parentElement.setAttribute('aria-valuenow',state.done);
+  const sections=groups.map(group=>{
+    const section=element('section');
+    const list=element('ol');
+    for(const [index,lab] of labs.entries()){
+      if(lab.group!==group)continue;
+      const row=element('li');
+      row.dataset.done=String(index<state.done);
+      if(index===state.done)row.setAttribute('aria-current','true');
+      row.append(element('span',String(index+1).padStart(2,'0')),element('span',lab.name),element('small',index<state.done?'✓':index===state.done?'下一站':''));
+      list.append(row);
+    }
+    section.append(element('h3',group),list);return section;
+  });
+  $('notes').replaceChildren(...sections);
+  $('code-preview').textContent=digits.map(([slot,digit])=>slot<state.done?digit:'·').join(' ');
+  $('start').textContent=state.escaped?'查看成果':state.done?'繼續探索 →':'操控琥珀 →';
+  world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.escaped,state.clues);
+}
+
+function atTarget(position){
+  const room=roomAt(position.x);
+  if(room===11&&state.done===10&&distance(position,exitPoint)<1.75)return 10;
+  if(room>0&&room<11&&distance(position,cluePoints[room-1])<1.04)return 'clue';
+  if(room===state.done+1&&state.done<10&&distance(position,stations[state.done])<1.55)return state.done;
+  let review=null, best=1.34;
+  for(let i=0;i<state.done;i++){
+    const d=distance(position,stations[i]);
+    if(room===i+1&&d<best){review=i;best=d;}
+  }
+  return review;
+}
+function onPosition(position){
+  if(position.x!==lastPlayerX||position.z!==lastPlayerZ){
+    lastPlayerX=position.x;lastPlayerZ=position.z;
+    markActivity();
+  }
+  nearby=atTarget(position);
+  $('use').disabled=nearby===null;
+  const target=state.done<10?labs[state.done].name:'出口';
+  const next=state.done<10?stations[state.done]:exitPoint;
+  const room=roomAt(position.x);
+  const arrival=$('arrival-note');
+  const journey=room>0&&room<=10?story[room-1].arrival:
+    room===11?'從最後一間帶來的四位數字，就是升降門的密碼。':'';
+  if(arrival.textContent!==journey)arrival.textContent=journey;
+  arrival.hidden=!journey;
+  const location=room===0?'寶石工坊 · 入口':room===11?'升降井':`密室 ${String(room).padStart(2,'0')} · ${labs[room-1].name}`;
+  if($('location').textContent!==location)$('location').textContent=location;
+  const label=nearby==='clue'?'讀線索':'互動';
+  if($('use-label').textContent!==label)$('use-label').textContent=label;
+  if(nearby==='clue'){
+    announce('靠近師傅留下的紀錄。按 E 閱讀。');
+    return;
+  }
+  if(room===state.done+1&&room<11&&!state.clues.includes(room-1)){
+    announce('先在房裡找師傅的紀錄。走到紙條旁，再按 E 閱讀。');
+    return;
+  }
+  if(state.escaped&&room===11){announce('工坊已解鎖。按 E 可以重看成果。');return;}
+  if(nearby!==null&&nearby===state.done){
+    announce(nearby===10?'按 E 開啟出口的密碼鎖。':`靠近「${target}」了。按 E 或點互動。`);
+  } else {
+    const dir=position.x>next.x+.4?'轉身找':'穿過前方已開啟的門，找';
+    if(room===state.done+1&&room<11)announce('走近工作臺，按 E 操作本房機關。');
+    else if(nearby!==null)announce(`按 E 可複習「${labs[nearby].name}」，也可以穿過已開啟的門。`);
+    else announce(`${dir}「${target}」。`);
+  }
+}
+const roomList=document.querySelector('.room-list');
+const narrowLayout=window.matchMedia('(max-width:760px), (max-height:615px)');
+function updateRoomList(){roomList.open=!narrowLayout.matches;}
+narrowLayout.addEventListener('change',updateRoomList);
+updateRoomList();
+
+let expression=null,promptExpression='focused',idleThinking=false;
+let lastActive=performance.now(),lastPlayerX,lastPlayerZ;
+function renderExpression(next){
+  if(next!==expression){
+    expression=next;
+    world?.express(next);
+    drawPortrait(portrait,next);
+    $('avatar-expression').textContent='琥珀 · '+expressions[next].label;
+  }
+  $('avatar-mood').hidden=!playing;
+}
+function markActivity(){
+  lastActive=performance.now();
+  if(idleThinking){
+    idleThinking=false;
+    world?.rest(false);
+    renderExpression(promptExpression);
+  }
+}
+function showExpression(next){
+  promptExpression=next;
+  markActivity();
+  renderExpression(next);
+}
+window.setInterval(()=>{
+  if(!playing||!world||document.hidden||resetDialog.open||!$('digit-overlay').hidden
+    ||(session&&(session.index===null||session.complete)))return;
+  if(!idleThinking&&!draggingPart&&!portraitPointer&&performance.now()-lastActive>10000){
+    idleThinking=true;
+    world.rest(true);
+    renderExpression('thinking');
+  }
+},200);
+document.addEventListener('visibilitychange',markActivity);
+document.addEventListener('pointerdown',markActivity);
+
+function clearMoves(){
+  held.clear();touch.clear();
+}
+function setMotion(){
+  const open=playing&&!session&&!resetDialog.open;
+  world?.active(open);
+}
+function openActivity(title,tag,index=null){
+  clearMoves();
+  if(document.pointerLockElement)document.exitPointerLock();
+  session={index,complete:false};
+  $('activity-title').textContent=title;
+  $('activity-tag').textContent=tag;
+  board.replaceChildren();
+  activity.hidden=false;
+  $('world-actions').hidden=true;
+  $('walk-controls').hidden=true;
+  world.inspect(index);
+  setMotion();
+}
+function closeActivity(){
+  if(!session)return;
+  if(draggingPart)world.endPart(0,0,true);
+  session=null;draggingPart=false;
+  activity.hidden=true;
+  $('exit-overlay').hidden=true;
+  $('digit-overlay').hidden=true;
+  $('world-actions').hidden=false;
+  $('walk-controls').hidden=false;
+  world.inspect(null);
+  stopTone();
+  setMotion();
+  showExpression('focused');
+  if(playing)cameraCanvas.focus();
+}
+resetDialog.addEventListener('close',setMotion);
+$('close-activity').onclick=closeActivity;
+
+function stopTone(){
+  playbackRevision++;
+  if(!playingTone)return;
+  const oscillator=playingTone;
+  playingTone=undefined;
+  oscillator.stop();
+}
+function soundContext(){
+  const AudioContext=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContext)return;
+  audio??=new AudioContext();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  if(!masterGain){
+    masterGain=audio.createGain();
+    masterGain.gain.value=outputGain();
+    masterGain.connect(audio.destination);
+  }
+  return audio;
+}
+function playTone(tone){
+  stopTone();
+  if(!tone)return;
+  try {
+    if(!soundContext())return;
+    if(tone.recording){
+      playRecording(tone,playbackRevision);
+      return;
+    }
+    const sequence=tone.sequence??[tone];
+    const now=audio.currentTime,oscillator=audio.createOscillator(),gain=audio.createGain();
+    oscillator.type='triangle';
+    let at=now;
+    gain.gain.setValueAtTime(.0001,at);
+    for(const [frequency,volume,length,gap=0] of sequence){
+      if(frequency){
+        oscillator.frequency.setValueAtTime(frequency,at);
+        gain.gain.setValueAtTime(.0001,at);
+        gain.gain.linearRampToValueAtTime(volume,at+(length?Math.min(.021,length/3):.026));
+        if(length)gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+      }
+      at+=length+gap;
+    }
+    oscillator.connect(gain).connect(masterGain);
+    oscillator.start(now);
+    if(at>now)oscillator.stop(at+.012);
+    playingTone=oscillator;
+    oscillator.addEventListener('ended',()=>{
+      const current=playingTone===oscillator;
+      if(current)playingTone=undefined;
+      oscillator.disconnect();gain.disconnect();
+      if(current&&tone.loop)playTone(tone);
+    });
+  } catch {}
+}
+async function playRecording(tone,revision){
+  const file=tone.recording;
+  let buffer=recordingBuffers.get(file);
+  if(!buffer){
+    buffer=fetch(new URL(file,import.meta.url))
+      .then(response=>{
+        if(!response.ok)throw new Error('錄音檔讀取失敗');
+        return response.arrayBuffer();
+      })
+      .then(bytes=>audio.decodeAudioData(bytes));
+    recordingBuffers.set(file,buffer);
+  }
+  try{
+    const decoded=await buffer;
+    if(revision!==playbackRevision)return;
+    const source=audio.createBufferSource();
+    const gain=audio.createGain();
+    gain.gain.value=tone.volume;
+    source.buffer=decoded;
+    source.connect(gain).connect(masterGain);
+    source.start(0,0,Math.min(decoded.duration,tone.seconds));
+    playingTone=source;
+    source.addEventListener('ended',()=>{
+      if(playingTone===source)playingTone=undefined;
+      source.disconnect();
+      gain.disconnect();
+    });
+  }catch{
+    if(recordingBuffers.get(file)===buffer)recordingBuffers.delete(file);
+    if(revision===playbackRevision)session?.onAudioError();
+  }
+}
+function outputGain(){
+  return muted?0:soundGain*volumePercent/100;
+}
+function updateSound(){
+  volumeInput.value=volumePercent;
+  volumeValue.value=`${volumePercent}%`;
+  volumeInput.setAttribute('aria-valuetext',`${volumePercent}%`);
+  const audible=!muted&&volumePercent>0;
+  $('sound').setAttribute('aria-pressed',String(audible));
+  $('sound').textContent=audible?'音效開啟':'音效關閉';
+  if(masterGain){
+    const now=audio.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(outputGain(),now,.012);
+  }
+}
+function saveVolume(){
+  try{localStorage.setItem(volumeKey,String(volumePercent));}catch{}
+}
+volumeInput.oninput=()=>{
+  volumePercent=Number(volumeInput.value);
+  if(volumePercent>0){lastAudibleVolume=volumePercent;muted=false;}
+  updateSound();
+  saveVolume();
+};
+$('sound').onclick=()=>{
+  if(volumePercent===0){
+    volumePercent=lastAudibleVolume;
+    muted=false;
+    saveVolume();
+  }else muted=!muted;
+  updateSound();
+};
+updateSound();
+
+function readClue(index){
+  const episode=story[index];
+  if(!state.clues.includes(index)){
+    state.clues.push(index);
+    persist();
+    updateNotebook();
+  }
+  openActivity(episode.title,`密室 ${String(index+1).padStart(2,'0')} · 師傅的紀錄`);
+  showExpression('thinking');
+  const note=element('p',episode.scene,'discovered-clue');
+  const actions=element('div',null,'actions');
+  actions.append(button('收進筆記，繼續探索',closeActivity,'primary'));
+  board.append(note,actions);
+  actions.firstChild.focus();
+}
+
+function showLab(index){
+  const lab=labs[index], episode=story[index], review=index<state.done;
+  openActivity(lab.name,`${String(index+1).padStart(2,'0')} · ${episode.title}${review?' · 複習':''}`,index);
+  showExpression('thinking');
+  const bench=world.bench(index);
+  let taskIndex=0;
+  bench.reset();
+  const feedback=element('p',lab.presets?'點桌上四個設定鍵切換，也可直接拖動機關微調。':'在場景中拖動有標示的零件。','feedback');
+  feedback.setAttribute('role','status');
+  const actions=element('div',null,'actions');
+  const keyboard=element('details',null,'bench-keyboard');
+  keyboard.name='bench-extra';
+  keyboard.append(element('summary','鍵盤操作'));
+  const shortcuts=element('div',null,'lab-controls');
+  bench.pieces.forEach((piece,i)=>{
+    if(piece.axis==='place'||piece.axis==='preset'){
+      shortcuts.append(button(piece.axis==='place'?'移動'+piece.label:piece.label,()=>world.keyboardPart(index,i,0)));
+    }else{
+      const label=element('span',piece.label);
+      const minus=button('−',()=>world.keyboardPart(index,i,-3)),plus=button('+',()=>world.keyboardPart(index,i,3));
+      minus.setAttribute('aria-label',piece.label+' 減少');
+      plus.setAttribute('aria-label',piece.label+' 增加');
+      shortcuts.append(label,minus,plus);
+    }
+  });
+  keyboard.append(shortcuts);
+  function notify(text,kind=''){
+    feedback.className='feedback '+kind;
+    if(feedback.textContent!==text)feedback.textContent=text;
+  }
+  session.onAudioError=()=>notify('這段錄音載入失敗，請再試一次。','bad');
+  const hint=button('給我一點提示',()=>{showExpression('thinking');notify(episode.nudge);});
+  const check=button('檢查機關',()=>{
+    const task=lab.tasks?.[taskIndex];
+    if(bench.well&&!task&&bench.data.seen.length<bench.pieces.length){
+      notify(`已試 ${bench.data.seen.length} / ${bench.pieces.length} 種。先把四種都試一次，再檢查機關。`,'bad');
+      return;
+    }
+    if(task?bench.data.mode!==task[0]:!lab.result.test(bench.data)){
+      showExpression('puzzled');
+      notify('機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
+      return;
+    }
+    if(task&&taskIndex<lab.tasks.length-1){
+      const previous=lab.feedback(bench.data);
+      taskIndex++;
+      bench.reset();
+      updateObjective();
+      updateGraph();
+      showExpression('discovery');
+      notify(previous+' 可以試下一段了。','good');
+      return;
+    }
+    if(!review&&index===state.done){state.done++;persist();updateNotebook();}
+    session.complete=true;
+    showExpression('happy');
+    const clue=digits.find(([slot])=>slot===index);
+    notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
+    storyNext.textContent=episode.clear;
+    storyNext.hidden=false;
+    keyboard.hidden=true;
+    actions.replaceChildren(button(state.done<10?'繼續走向下一間':'前往升降井',closeActivity,'primary'));
+    actions.firstChild.focus();
+    if(clue&&!review)showDigit(clue[0],clue[1]);
+  },'primary');
+  const graph=lab.draw?element('canvas',null,'bench-graph'):null;
+  if(graph){
+    graph.width=1240;graph.height=340;
+    graph.setAttribute('role','img');
+  }
+  function updateGraph(){
+    if(!graph)return;
+    drawLab(graph.getContext('2d'),lab.draw(bench.data),graph.width,graph.height,.95);
+    const label=lab.feedback(bench.data);
+    graph.setAttribute('aria-label',bench.data.mode?label:'觀測屏，尚未操作機關');
+  }
+  session.onChange=sound=>{
+    updateGraph();
+    showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
+    const progress=bench.well&&!lab.tasks?` 已試 ${bench.data.seen.length} / 4 種。`:'';
+    notify(lab.feedback(bench.data)+progress);
+    if(sound)playTone(lab.audio?.[bench.data.mode]);
+  };
+  actions.append(hint,check);
+  const narrative=element('details',null,'clue-note');
+  narrative.name='bench-extra';
+  narrative.append(element('summary','重讀找到的線索'),element('p',episode.scene,'room-story'));
+  narrative.hidden=!state.clues.includes(index);
+  const storyNext=element('p',null,'room-story-next');
+  storyNext.hidden=true;
+  const objective=element('div',null,'room-objective');
+  const goal=element('p');
+  objective.append(element('h3','解謎任務'),goal);
+  function updateObjective(){goal.textContent=lab.tasks?.[taskIndex][1]??episode.goal;}
+  updateObjective();
+  board.append(objective);
+  if(lab.music)board.append(element('p',`試聽曲目《${lab.music}》`,'listening-song'));
+  if(lab.recordingNote)board.append(element('p',lab.recordingNote,'listening-song'));
+  if(index===6){
+    const legend=element('p',null,'ray-key');
+    legend.append(element('span','黃線：入射光'),element('span','藍線：反射光'));
+    board.append(legend);
+  }
+  if(graph)board.append(graph);
+  board.append(feedback,storyNext,actions,narrative,keyboard);
+  updateGraph();
+}
+
+function showDigit(slot,digit){
+  const complete=state.done===10;
+  const position=digits.findIndex(([room])=>room===slot)+1;
+  $('digit-title').textContent=complete?'集齊四位出口密碼':'取得一位出口密碼';
+  $('digit-number').textContent=complete?code.split('').join(' '):digit;
+  $('digit-note').textContent=complete?'四位數字已記入工坊筆記。':'第 '+position+' 位數字已記入工坊筆記。';
+  $('digit-overlay').hidden=false;
+  $('digit-ok').focus();
+}
+function closeDigit(){
+  $('digit-overlay').hidden=true;
+  board.querySelector('.actions button')?.focus();
+}
+$('digit-ok').onclick=closeDigit;
+
+function showReport(retried=false){
+  if(session)closeActivity();
+  openActivity('成功逃出寶石工坊','任務完成');
+  showExpression('happy');
+  board.append(element('div','10 / 10','report-count'),element('p','琥珀拼起四塊銅片的數字，成功打開升降門，帶著整本觀察紀錄回到地面。'));
+  const feedback=element('p','聲音來自振動。光能直線前進，也會在鏡面反射，或在空氣和水的交界折射。','feedback good');
+  const actions=element('div',null,'actions');
+  if(retried){
+    const status=element('p','密碼正確，練習完成。','feedback good');
+    status.setAttribute('role','status');
+    board.append(status);
+  }
+  actions.append(button('返回工坊',closeActivity),button('重玩十關',()=>{
+    closeActivity();resetDialog.showModal();setMotion();
+  }),button('再試四格密碼鎖',()=>showExit(true),'primary'));
+  board.append(feedback,actions);
+}
+const exitInput=$('exit-code'), exitFeedback=$('exit-feedback');
+const codeCells=Array.from($('code-cells').children);
+function renderExitCode(){
+  const entered=exitInput.value.normalize('NFKC').replace(/[^0-9]/g,'').slice(0,4);
+  if(exitInput.value!==entered)exitInput.value=entered;
+  codeCells.forEach((cell,i)=>{
+    cell.textContent=entered[i]??'';
+    cell.classList.toggle('next-digit',i===Math.min(entered.length,3));
+  });
+}
+exitInput.addEventListener('input',()=>{
+  exitFeedback.textContent='';
+  exitFeedback.classList.remove('good');
+  exitInput.removeAttribute('aria-invalid');
+  renderExitCode();
+});
+function leaveExit(){
+  if(session?.practice&&state.escaped)showReport();
+  else closeActivity();
+}
+$('close-exit').onclick=leaveExit;
+$('practice-lock').onclick=()=>showExit(true);
+$('exit-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!session?.exit||(!session.practice&&state.done!==10))return;
+  const targetCode=session.practice&&!state.escaped?practiceCode:code;
+  if(exitInput.value===targetCode){
+    if(session.practice){
+      if(state.escaped)showReport(true);
+      else{
+        exitFeedback.textContent='密碼正確，練習完成。';
+        exitFeedback.classList.add('good');
+      }
+      return;
+    }
+    state.escaped=true;persist();updateNotebook();showReport();
+    return;
+  }
+  exitFeedback.classList.remove('good');
+  exitFeedback.textContent=exitInput.value.length<4?'請填滿四格數字。':'密碼不符。請依照工坊筆記的順序再試一次。';
+  exitInput.setAttribute('aria-invalid','true');
+  exitInput.focus();
+  if(exitInput.value.length===4)exitInput.select();
+});
+function showExit(practice=false){
+  if(!world)return;
+  if(practice&&state.escaped&&!playing){
+    world.resume(state.done);
+    playing=true;intro.hidden=true;
+    onPosition(world.position);
+  }
+  if(state.escaped&&!practice){showReport();return;}
+  if(session)closeActivity();
+  clearMoves();
+  if(document.pointerLockElement)document.exitPointerLock();
+  session={index:null,exit:true,practice};
+  $('exit-context').textContent=practice?'密碼鎖練習':'升降井';
+  $('close-exit').textContent=practice&&state.escaped?'返回成果':'返回工坊';
+  $('exit-instructions').textContent=practice&&!state.escaped
+    ?'使用練習密碼 '+practiceCode+'。解鎖後會保留你目前的關卡進度。'
+    :'依序輸入工坊筆記裡的四個數字。';
+  $('exit-overlay').hidden=false;
+  $('world-actions').hidden=true;
+  $('walk-controls').hidden=true;
+  exitInput.value='';
+  exitInput.removeAttribute('aria-invalid');
+  exitFeedback.textContent='';
+  exitFeedback.classList.remove('good');
+  renderExitCode();
+  setMotion();
+  exitInput.focus({preventScroll:true});
+}
+function use(){
+  if(!playing||session||resetDialog.open||!world)return;
+  const target=atTarget(world.position);
+  if(target==='clue')readClue(roomAt(world.position.x)-1);
+  else if(target===10)showExit();
+  else if(target!==null){
+    if(target===state.done&&!state.clues.includes(target)){
+      openActivity('先在房裡找線索','工作臺');
+      showExpression('thinking');
+      const actions=element('div',null,'actions');
+      actions.append(button('回去找線索',closeActivity,'primary'));
+      board.append(element('p','琥珀還沒讀到這間房的紀錄。轉身找一找，走到紙條旁按 E。','room-story'),actions);
+      actions.firstChild.focus();
+    }else showLab(target);
+  }
+}
+$('use').onclick=use;
+$('start').onclick=()=>{
+  if(!world)return;
+  world.resume(state.done);
+  playing=true;intro.hidden=true;
+  showExpression('focused');
+  setMotion();onPosition(world.position);cameraCanvas.focus();
+  if(state.escaped)showReport();
+};
+$('reset').onclick=()=>{
+  closeActivity();
+  clearMoves();
+  if(document.pointerLockElement)document.exitPointerLock();
+  resetDialog.showModal();setMotion();
+};
+$('cancel-reset').onclick=()=>resetDialog.close();
+$('confirm-reset').onclick=()=>{
+  clearMoves();state={done:0,escaped:false,clues:[]};persist();world?.reset();
+  updateNotebook();resetDialog.close();
+  if(world)onPosition(world.position);
+};
+$('lock-view').onclick=()=>{
+  if(!playing||session||resetDialog.open||!cameraCanvas.requestPointerLock)return;
+  try{cameraCanvas.requestPointerLock()?.catch?.(()=>announce('目前可按住畫面拖曳，改變視角。'));}catch{announce('目前可按住畫面拖曳，改變視角。');}
+};
+document.addEventListener('keydown',e=>{
+  if(e.target===volumeInput)return;
+  if(e.code==='Escape'&&session&&!resetDialog.open){
+    e.preventDefault();
+    if(!$('digit-overlay').hidden)closeDigit();
+    else if(session.exit)leaveExit();
+    else closeActivity();
+    return;
+  }
+  if(!playing||session||resetDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(controls[e.code]){
+    if(!e.repeat)markActivity();
+    e.preventDefault();held.add(e.code);
+  }else if(e.code==='KeyE'&&!e.repeat){
+    e.preventDefault();use();
+
+  }
+});
+document.addEventListener('keyup',e=>held.delete(e.code));
+window.addEventListener('blur',clearMoves);
+for(const b of document.querySelectorAll('[data-move]')){
+  b.addEventListener('pointerdown',e=>{
+    if(!playing||session||resetDialog.open)return;
+    e.preventDefault();b.setPointerCapture(e.pointerId);touch.set(e.pointerId,b.dataset.move);
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,e=>touch.delete(e.pointerId));
+}
+cameraCanvas.addEventListener('pointerdown',e=>{
+  if(!playing||document.pointerLockElement||resetDialog.open||!e.isPrimary||e.button!==0)return;
+  if(session){
+    if(session.index!==null&&!session.complete&&world.beginPart(e.clientX,e.clientY)){
+      draggingPart=true;
+      cameraCanvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+    return;
+  }
+  cameraCanvas.setPointerCapture(e.pointerId);
+  portraitPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+cameraCanvas.addEventListener('pointermove',e=>{
+  if(!playing||document.pointerLockElement||resetDialog.open)return;
+  if(session){
+    if(draggingPart)markActivity();
+    if(session.index!==null&&!session.complete)world.movePart(e.clientX,e.clientY);
+    return;
+  }
+  if(portraitPointer?.id!==e.pointerId)return;
+  markActivity();
+  world.look(e.clientX-portraitPointer.x,e.clientY-portraitPointer.y);
+  portraitPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture']){
+  cameraCanvas.addEventListener(name,e=>{
+    if(draggingPart)world.endPart(e.clientX,e.clientY,name!=='pointerup');
+    draggingPart=false;
+    portraitPointer=undefined;
+  });
+}
+document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement===cameraCanvas){markActivity();world.look(e.movementX,e.movementY);}
+});
+document.addEventListener('pointerlockchange',()=>{ if(!document.pointerLockElement)clearMoves(); });
+updateNotebook();
+try{
+  world=createWorld(cameraCanvas,$('markers'),labs,{
+    moves:()=>new Set([...held].map(k=>controls[k]).concat([...touch.values()])),
+    position:onPosition,
+    mechanism(index,sound){if(session?.index===index&&!session.complete)session.onChange(sound);}
+  });
+  updateNotebook();
+  if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);
+  $('start').disabled=false;
+  $('practice-lock').disabled=false;
+}catch(e){
+  console.error(e);
+  $('start').textContent='工坊載入失敗';
+  $('boot-status').textContent='請重新整理，或使用支援 WebGL 的瀏覽器。';
+}
