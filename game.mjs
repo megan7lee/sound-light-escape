@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=wall-receiver';
 import { story } from './story.mjs?v=wall-receiver';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt } from './world.mjs?v=wall-receiver';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit } from './world.mjs?v=walk-through-exit';
 
 const $=id=>document.getElementById(id);
 const portrait=$('avatar-portrait');
@@ -34,12 +34,13 @@ const held=new Set(), touch=new Map();
 let world, playing=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
 let playbackRevision=0;
 const recordingBuffers=new Map();
-let state={done:0,escaped:false,clues:[]};
+let state={done:0,exitUnlocked:false,escaped:false,clues:[]};
 try {
   const saved=JSON.parse(localStorage.getItem(keyName));
   if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
     const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
-    state={done:saved.done,escaped:saved.done===10&&saved.escaped===true,clues:[...new Set(clues)]};
+    const escaped=saved.done===10&&saved.escaped===true;
+    state={done:saved.done,exitUnlocked:saved.done===10&&(escaped||saved.exitUnlocked===true),escaped,clues:[...new Set(clues)]};
   }
 } catch {}
 
@@ -82,12 +83,12 @@ function updateNotebook(){
   $('notes').replaceChildren(...sections);
   $('code-preview').textContent=digits.map(([slot,digit])=>slot<state.done?digit:'·').join(' ');
   $('start').textContent=state.escaped?'查看成果':state.done?'繼續探索 →':'操控琥珀 →';
-  world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.escaped,state.clues);
+  world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked,state.clues);
 }
 
 function atTarget(position){
   const room=roomAt(position.x);
-  if(room===11&&state.done===10&&distance(position,exitPoint)<1.75)return 10;
+  if(room===11&&state.done===10&&(!state.exitUnlocked||state.escaped)&&distance(position,exitPoint)<1.75)return 10;
   if(room>0&&room<11&&distance(position,cluePoints[room-1])<1.04)return 'clue';
   if(room===state.done+1&&state.done<10&&distance(position,stations[state.done])<1.55)return state.done;
   let review=null, best=1.34;
@@ -98,6 +99,10 @@ function atTarget(position){
   return review;
 }
 function onPosition(position){
+  if(state.exitUnlocked&&!state.escaped&&reachedExit(position)){
+    state.escaped=true;persist();updateNotebook();showReport();
+    return;
+  }
   if(position.x!==lastPlayerX||position.z!==lastPlayerZ){
     lastPlayerX=position.x;lastPlayerZ=position.z;
     markActivity();
@@ -109,7 +114,7 @@ function onPosition(position){
   const room=roomAt(position.x);
   const arrival=$('arrival-note');
   const journey=room>0&&room<=10?story[room-1].arrival:
-    room===11?'從最後一間帶來的四位數字，就是升降門的密碼。':'';
+    room===11?(state.exitUnlocked?'升降門已開啟。操控琥珀走過門，離開工坊。':'從最後一間帶來的四位數字，就是升降門的密碼。'):'';
   if(arrival.textContent!==journey)arrival.textContent=journey;
   arrival.hidden=!journey;
   const location=room===0?'寶石工坊 · 入口':room===11?'升降井':`密室 ${String(room).padStart(2,'0')} · ${labs[room-1].name}`;
@@ -125,6 +130,7 @@ function onPosition(position){
     return;
   }
   if(state.escaped&&room===11){announce('工坊已解鎖。按 E 可以重看成果。');return;}
+  if(state.exitUnlocked&&room===11){announce('用 WASD 或方向鍵，讓琥珀走過前方的出口。');return;}
   if(nearby!==null&&nearby===state.done){
     announce(nearby===10?'按 E 開啟出口的密碼鎖。':`靠近「${target}」了。按 E 或點互動。`);
   } else {
@@ -412,7 +418,8 @@ function showLab(index){
     storyNext.textContent=episode.clear;
     storyNext.hidden=false;
     keyboard.hidden=true;
-    actions.replaceChildren(button(state.done<10?'繼續走向下一間':'前往升降井',closeActivity,'primary'));
+    const departure=review?'走出這間密室':index===9?'走向升降井':'走向下一間';
+    actions.replaceChildren(button(departure,closeActivity,'primary'));
     actions.firstChild.focus();
     if(clue&&!review)showDigit(clue[0],clue[1]);
   },'primary');
@@ -526,7 +533,7 @@ $('exit-form').addEventListener('submit',e=>{
       }
       return;
     }
-    state.escaped=true;persist();updateNotebook();showReport();
+    state.exitUnlocked=true;persist();updateNotebook();closeActivity();onPosition(world.position);
     return;
   }
   exitFeedback.classList.remove('good');
@@ -597,7 +604,7 @@ $('reset').onclick=()=>{
 };
 $('cancel-reset').onclick=()=>resetDialog.close();
 $('confirm-reset').onclick=()=>{
-  clearMoves();state={done:0,escaped:false,clues:[]};persist();world?.reset();
+  clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[]};persist();world?.reset();
   updateNotebook();resetDialog.close();
   if(world)onPosition(world.position);
 };

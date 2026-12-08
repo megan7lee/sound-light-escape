@@ -11,6 +11,8 @@ export const roomAt=x=>x<entryGate?0:(roomGates.findIndex(gate=>x<gate)+1||11);
 const doorway={z:-.23,half:1.16,margin:.20};
 const spawn={x:-1.92,z:.25,yaw:Math.PI/2};
 export const exitPoint = {x:35.45,z:.02};
+const passage={gateX:36.61,z:exitPoint.z,half:.95,finishX:37.55,endX:38.75};
+export const reachedExit=({x,z})=>x>=passage.finishX&&Math.abs(z-passage.z)<passage.half;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 export const distance = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -134,7 +136,15 @@ export function createWorld(canvas, markers, lessons, event) {
   }
   box('拱頂底牆',16.1,4.27,0,41.6,.16,6.7,wall);
   box('入口牆',-4.38,2.14,0,.19,4.3,6.7,wall);
-  box('升降井隔牆',36.9,2.14,0,.24,4.3,6.7,wall);
+  for(const side of [-1,1]){
+    box('升降井側牆',36.9,2.14,passage.z+side*2.15,.24,4.3,2.40,wall);
+    box('出口通道側牆',38,1.52,passage.z+side*1.05,2.5,3.04,.20,wall);
+    box('出口門柱',36.72,1.52,passage.z+side*1.04,.25,3.04,.18,frame);
+  }
+  box('升降井門楣',36.9,3.61,passage.z,.24,1.38,2,wall);
+  box('出口通道地板',38,-.085,passage.z,2.55,.17,2.1,floor);
+  box('出口通道落地牆',39.28,1.52,passage.z,.20,3.04,2.3,wall);
+  box('出口踏線',passage.finishX,.013,passage.z,.08,.024,1.65,edge);
   for(let x=.35;x<37;x+=3.3){
     for(const z of [-2.91,3.00]){
       box('截石壁柱',x,2.10,z,.28,4.2,.35,frame);
@@ -255,9 +265,10 @@ export function createWorld(canvas, markers, lessons, event) {
 
   });
   const benches=createBenches(B,scene,stations,lessons,box,cyl,{frame,edge,ivory,wood,blue,amber,green,standby});
-  box('出口外框',36.72,1.6,.02,.14,3.2,2.11,frame);
-  box('升降井深處',36.74,1.49,.02,.04,2.96,1.93,frame);
+  box('出口上框',36.72,3.02,passage.z,.24,.16,2.26,frame);
   box('井內琥珀燈',36.70,2.37,.02,.03,.16,.38,lampGlass);
+  const outsideSign=sign('工坊出口',39.14,1.96,passage.z,1.6,.4);
+  outsideSign.rotation.y=Math.PI/2;
   const gate=new B.TransformNode('升降門',scene);
   box('升降門木板',36.61,1.48,.02,.08,2.95,1.90,dado).parent=gate;
   box('出口標示',36.57,2.95,.02,.10,.34,1.06,amber);
@@ -284,7 +295,8 @@ export function createWorld(canvas, markers, lessons, event) {
   const avatar=createApprentice(B,scene);
   const player=avatar.position;
   const anchors=stations.map(({x},i)=>({point:vec(x,1.75,-1.28),node:makeMarker(String(i+1).padStart(2,'0')+' '+lessons[i].name)}));
-  anchors.push({point:vec(36.51,2.65,0),node:makeMarker('升降門')});
+  const exitMarker=makeMarker('升降門');
+  anchors.push({point:vec(36.51,2.65,0),node:exitMarker});
   function makeMarker(label){
     const node=document.createElement('span');
     node.className='marker';node.hidden=true;node.textContent=label;markers.append(node);return node;
@@ -293,7 +305,7 @@ export function createWorld(canvas, markers, lessons, event) {
     point:vec(x,1.41,z+.31),node:makeMarker('調查紀錄')
   }));
   clueAnchors.forEach(({node})=>node.classList.add('clue-marker'));
-  let active=false, current=0, solved=[], found=[], completed=false;
+  let active=false, current=0, solved=[], found=[], gateUnlocked=false;
   let inspection=null, drag=null, reach=null, reachUntil=0;
   const interactionTags=[];
   function project(point){
@@ -412,6 +424,7 @@ export function createWorld(canvas, markers, lessons, event) {
   }
 
   function clear(px,pz){
+    if(px>passage.gateX-.24&&(Math.abs(pz-passage.z)>passage.half-.20||gate.position.y<2.08))return false;
     return !partitions.some((divider,i)=>{
       if(Math.abs(px-divider)>=.27)return false;
       const door=i>0?roomDoors[i-1]:null;
@@ -425,7 +438,8 @@ export function createWorld(canvas, markers, lessons, event) {
     let limit=2.55;
     for(let d=.12;d<=2.55;d+=.07){
       const x=player.x+offsetX*d, z=player.z+offsetZ*d, y=focusY+height*d;
-      const obstructed=x<-4.21||x>36.38||z>3.07||z<-2.82
+      const obstructed=x<-4.21||x>passage.endX||z>3.07||z<-2.82
+        ||(x>passage.gateX-.16&&(Math.abs(z-passage.z)>passage.half||y>2.86||gate.position.y<y+.12))
         ||partitions.some((divider,i)=>{
           if(Math.abs(x-divider)>.20)return false;
           const door=i>0?roomDoors[i-1]:null;
@@ -463,7 +477,7 @@ export function createWorld(canvas, markers, lessons, event) {
       const forward=Number(keys.has('forward'))-Number(keys.has('back'));
       const strafe=Number(keys.has('right'))-Number(keys.has('left'));
       const stride=3.4*dt/Math.max(1,Math.hypot(forward,strafe));
-      const x=clamp(player.x+(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*stride,-4.03,35.8);
+      const x=clamp(player.x+(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*stride,-4.03,passage.endX);
       const z=clamp(player.z+(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*stride,-.99,2.78);
       if(clear(x,player.z))player.x=x;
       if(clear(player.x,z))player.z=z;
@@ -486,7 +500,7 @@ export function createWorld(canvas, markers, lessons, event) {
       const height=solved.includes(i)?3:0;
       panel.position.y+=(height-panel.position.y)*Math.min(1,dt*5.4);
     });
-    const gateHeight=completed?2.86:0;
+    const gateHeight=gateUnlocked?2.86:0;
     gate.position.y+=(gateHeight-gate.position.y)*Math.min(1,dt*3.6);
     lamps.forEach(({light},i)=>{
       const separation=Math.abs(lampPoints[i]-player.x);
@@ -536,15 +550,16 @@ export function createWorld(canvas, markers, lessons, event) {
     },
     look(dx,dy){yaw+=dx*.0048;elevation=clamp(elevation+dy*.0035,.17,.65);},
     active(value){active=value;},
-    status(next,finished,escaped=false,clues=[]){
-      current=next;solved=finished;completed=escaped;found=clues;
+    status(next,finished,exitUnlocked=false,clues=[]){
+      current=next;solved=finished;gateUnlocked=exitUnlocked;found=clues;
       clueLights.forEach((lamp,i)=>{
         lamp.material=found.includes(i)?green:amber;
         clueAnchors[i].node.textContent=found.includes(i)?'已讀紀錄':'調查紀錄';
       });
       lights.forEach((light,i)=>{light.material=solved.includes(i)?green:i===current?amber:standby;anchors[i].node.classList.toggle('done',solved.includes(i));});
       roomDoors.forEach(({indicator},i)=>{indicator.material=solved.includes(i)?green:i===current?amber:standby;});
-      gateLight.material=completed?green:current===10?amber:standby;
+      gateLight.material=gateUnlocked?green:current===10?amber:standby;
+      exitMarker.textContent=gateUnlocked?'出口已開啟':'升降門';
     },
     reset(){inspect(null);benches.forEach(bench=>bench.reset());setSpawn(spawn.x,spawn.z);},
     resume(index){
