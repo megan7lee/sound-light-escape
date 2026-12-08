@@ -3,6 +3,7 @@ import { labs, drawLab } from './labs.mjs?v=walk-on-clear';
 import { story } from './story.mjs?v=walk-on-clear';
 import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=walk-on-clear';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=1';
+import { assessments, assessmentScore } from './assessment.mjs';
 
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
@@ -10,6 +11,9 @@ const roomTimer=$('room-timer'), timerLabel=$('room-timer-label'), timerValue=$(
 const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value');
 const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
+const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form');
+const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
+let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
 const keyName='sound-light-escape-v1';
@@ -51,6 +55,7 @@ try {
     }
     if(saved.classRun&&validStudentCode(saved.classRun.studentCode)&&/^[\da-f-]{36}$/i.test(saved.classRun.runId)){
       state.classRun=saved.classRun;
+      if(saved.assessments)state.assessments=saved.assessments;
     }
   }
 } catch {}
@@ -141,7 +146,8 @@ function updateNotebook(){
   });
   $('notes').replaceChildren(...sections);
   $('code-preview').textContent=digits.map(([slot,digit])=>slot<state.done?digit:'·').join(' ');
-  $('start').textContent=state.escaped?'查看成果':state.done?'繼續探索 →':'操控琥珀 →';
+  $('start').textContent=state.escaped?(assessmentPending('post')?'繼續後測 →':'查看成果')
+    :state.done||state.assessments?.pre?.submitted?'繼續探索 →':freshAssessmentRun()?'開始前測 →':'操控琥珀 →';
   world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked,state.clues);
 }
 
@@ -160,8 +166,10 @@ function atTarget(position){
 function onPosition(position){
   if(state.exitUnlocked&&(!state.escaped||replayingExit)&&reachedExit(position)){
     replayingExit=false;
-    state.escaped=true;persist();updateNotebook();showReport();
+    state.escaped=true;persist();updateNotebook();
     celebrateEscape();
+    if(assessmentPending('post'))showAssessment('post');
+    else showReport();
     return;
   }
   if(position.x!==lastPlayerX||position.z!==lastPlayerZ){
@@ -274,7 +282,7 @@ function clearMoves(){
   held.clear();touch.clear();
 }
 function setMotion(){
-  const open=playing&&!session&&!resetDialog.open;
+  const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open;
   world?.active(open);
 }
 function openActivity(title,tag,index=null){
@@ -623,6 +631,11 @@ function showReport(retried=false){
   if(Object.keys(state.roomTimes).length){
     board.append(element('p','總解謎用時 '+formatTime(Math.floor(storedTotal()/1000)),'report-time'));
   }
+  if(state.assessments?.post?.submitted){
+    const pre=assessmentScore('pre',state.assessments.pre.answers);
+    const post=assessmentScore('post',state.assessments.post.answers);
+    board.append(element('p',`前測 ${pre}／5　後測 ${post}／5`,'report-time'));
+  }
   const feedback=element('p','聲音來自振動，可以透過空氣、水或固體傳播。光會直線前進，碰到鏡面會反射。','feedback good');
   const actions=element('div',null,'actions');
   if(retried){
@@ -727,30 +740,114 @@ function use(){
   }
 }
 $('use').onclick=use;
-$('student-records').hidden=!recordsEnabled;
+function freshAssessmentRun(){
+  return Boolean(state.assessments)||(!state.done&&!state.clues.length&&!Object.keys(state.roomTimes).length);
+}
+function assessmentPending(phase){
+  return Boolean(state.assessments&&!state.assessments[phase]?.submitted);
+}
+function showAssessment(phase){
+  clearMoves();
+  assessmentPhase=phase;
+  confirmingBlanks=false;
+  const quiz=state.assessments[phase]??={index:0,answers:assessments[phase].map(()=>''),submitted:false};
+  $('assessment-title').textContent=phase==='pre'?'遊戲前測':'戶外通關後測';
+  persist();
+  renderAssessment(quiz);
+  assessmentDialog.showModal();
+  setMotion();
+}
+function renderAssessment(quiz){
+  confirmingBlanks=false;
+  const questions=assessments[assessmentPhase];
+  const [title,prompt,options]=questions[quiz.index];
+  $('assessment-progress').textContent=`第 ${quiz.index+1}／${questions.length} 題`;
+  $('assessment-back').disabled=quiz.index===0;
+  $('assessment-next').textContent=quiz.index===questions.length-1?'交卷':'下一題';
+  assessmentStatus.textContent='';
+  assessmentQuestion.replaceChildren(element('legend',title+'　'+prompt));
+  options.forEach((option,index)=>{
+    const value='ABCD'[index];
+    const label=element('label');
+    const radio=element('input');
+    radio.type='radio';radio.name='answer';radio.value=value;
+    radio.checked=quiz.answers[quiz.index]===value;
+    radio.addEventListener('change',()=>{
+      quiz.answers[quiz.index]=value;
+      confirmingBlanks=false;assessmentStatus.textContent='';
+      persist();
+    });
+    label.append(radio,element('span',value+'. '+option));
+    assessmentQuestion.append(label);
+  });
+}
+$('assessment-back').onclick=()=>{
+  const quiz=state.assessments[assessmentPhase];
+  quiz.index--;
+  persist();renderAssessment(quiz);
+  assessmentQuestion.querySelector('input')?.focus();
+};
+assessmentForm.onsubmit=e=>{
+  e.preventDefault();
+  const phase=assessmentPhase;
+  if(!phase)return;
+  const quiz=state.assessments[phase];
+  if(quiz.index<assessments[phase].length-1){
+    quiz.index++;
+    persist();renderAssessment(quiz);
+    assessmentQuestion.querySelector('input')?.focus();
+    return;
+  }
+  const unanswered=quiz.answers.filter(answer=>!answer).length;
+  if(unanswered&&!confirmingBlanks){
+    assessmentStatus.textContent=`還有 ${unanswered} 題空白，可回上一題補答，或再按一次「交卷」。`;
+    confirmingBlanks=true;
+    return;
+  }
+  const {runId,studentCode}=state.classRun;
+  submitRecord({type:'assessment',id:`${runId}:${phase}`,runId,studentCode,phase,answers:quiz.answers.slice()});
+  quiz.submitted=true;persist();updateNotebook();
+  assessmentPhase=null;assessmentDialog.close();
+  if(phase==='pre')enterGame();
+  else showReport();
+};
+assessmentDialog.addEventListener('cancel',event=>{
+  if(assessmentPhase==='post')event.preventDefault();
+  else assessmentPhase=null;
+});
+$('student-records').hidden=!freshAssessmentRun()||Boolean(state.assessments?.pre?.submitted);
 studentCode.value=state.classRun?.studentCode??'';
 studentCode.readOnly=Boolean(state.classRun);
 studentCode.addEventListener('input',()=>studentCode.setCustomValidity(''));
 $('start').onclick=()=>{
   if(!world)return;
-  const entered=studentCode.value.trim().toUpperCase();
-  if(recordsEnabled&&entered&&!state.classRun){
+  if(freshAssessmentRun()&&!state.classRun){
+    const entered=studentCode.value.trim().toUpperCase();
     if(!validStudentCode(entered)){
       studentCode.setCustomValidity('請使用 1 至 24 個英文字母、數字、連字號或底線，並以英文字母或數字開頭。');
       studentCode.reportValidity();return;
     }
     state.classRun={studentCode:entered,runId:crypto.randomUUID()};
-    persist();
+    studentCode.value=entered;studentCode.readOnly=true;
   }
+  if(freshAssessmentRun()&&!state.assessments)state.assessments={};
+  if(assessmentPending('pre'))showAssessment('pre');
+  else enterGame();
+};
+function enterGame(){
+  $('student-records').hidden=true;
   if(state.escaped)world.resumeOutside();
   else world.resume(state.done);
   playing=true;intro.hidden=true;
   gameTimers.hidden=false;renderRoomTime();
   showExpression('focused');
   setMotion();onPosition(world.position);cameraCanvas.focus();
-  if(state.escaped)showReport();
+  if(state.escaped){
+    if(assessmentPending('post'))showAssessment('post');
+    else showReport();
+  }
   else playTone(entryChime);
-};
+}
 $('reset').onclick=()=>{
   closeActivity();
   clearMoves();
@@ -765,7 +862,7 @@ $('confirm-reset').onclick=()=>{
   studentCode.readOnly=false;
   studentCode.value='';
   studentCode.setCustomValidity('');
-  if(recordsEnabled){playing=false;intro.hidden=false;setMotion();}
+  playing=false;intro.hidden=false;$('student-records').hidden=false;setMotion();
   gameTimers.hidden=!playing;renderRoomTime();
   persist();world?.reset();
   updateNotebook();resetDialog.close();
@@ -776,6 +873,7 @@ $('lock-view').onclick=()=>{
   try{cameraCanvas.requestPointerLock()?.catch?.(()=>announce('目前可按住畫面拖曳，改變視角。'));}catch{announce('目前可按住畫面拖曳，改變視角。');}
 };
 document.addEventListener('keydown',e=>{
+  if(assessmentDialog.open)return;
   if(e.target===volumeInput)return;
   if(e.code==='Escape'&&session&&!resetDialog.open){
     e.preventDefault();

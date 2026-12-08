@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=sound-speed-totals">
+  <link rel="stylesheet" href="./style.css?v=assessments">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=exit-shortcut"></script>
+  <script type="module" src="./game.mjs?v=assessments"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -80,9 +80,9 @@
             <h2>地下<br>寶石工坊<span>。</span></h2>
             <p>工坊熄燈了。扮演學徒琥珀，循著師傅留下的字條，在十間密室裡找線索、推理聲光機關，找回升降門的密碼。</p>
             <div id="student-records" hidden>
-              <label for="student-code">學生代碼（選填）</label>
-              <input id="student-code" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="student-records-note">
-              <small id="student-records-note">填教師發的代碼即可回傳解謎紀錄。留白可自由試玩。</small>
+              <label for="student-code">學生代碼</label>
+              <input id="student-code" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="student-records-note" required>
+              <small id="student-records-note">請填老師給你的代碼。前測、每關紀錄和後測會使用同一個代碼。</small>
             </div>
             <button type="button" id="start" class="primary" disabled>正在準備工坊…</button>
             <p id="boot-status" class="boot" role="status"></p>
@@ -116,6 +116,17 @@
     </aside>
   </main>
 
+  <dialog id="assessment-dialog" aria-labelledby="assessment-title">
+    <form id="assessment-form" class="compact">
+      <header class="assessment-head"><h2 id="assessment-title"></h2><p id="assessment-progress"></p></header>
+      <fieldset id="assessment-question"></fieldset>
+      <p id="assessment-status" role="status"></p>
+      <div class="actions">
+        <button id="assessment-back" type="button">上一題</button>
+        <button id="assessment-next" type="submit" class="primary">下一題</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <div class="compact"><h2 id="reset-title">重新開始？</h2><p>這會清除目前瀏覽器的機關紀錄與出口密碼。</p><div class="actions"><button id="cancel-reset" type="button">保留進度</button><button id="confirm-reset" class="primary" type="button">確認重新開始</button></div></div>
   </dialog>

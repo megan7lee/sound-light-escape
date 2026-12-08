@@ -94,6 +94,14 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 .footer{padding-block:.8rem;display:flex;justify-content:space-between;gap:.3rem}
 dialog{border:1px solid #79594b;background:#2a2026;color:var(--paper);padding:0;border-radius:16px;width:min(calc(100% - 1.4rem),740px);max-height:93dvh;overflow:auto}
 dialog::backdrop{background:#120b12c9}
+.assessment-head{display:flex;justify-content:space-between;align-items:baseline;gap:.65rem}
+.assessment-head p{flex-shrink:0;font-variant-numeric:tabular-nums}
+#assessment-question{min-inline-size:0;margin:0;padding:0;border:0}
+#assessment-question legend{font-weight:700;margin-bottom:.7rem}
+#assessment-question label{display:flex;gap:.6rem;align-items:baseline;padding:.5rem .65rem;margin-bottom:.4rem;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+#assessment-question label:has(input:checked){border-color:var(--mint);background:#344640}
+#assessment-question input{flex:none;accent-color:var(--mint)}
+#assessment-status{min-height:1.35em}
 #activity-body,.compact{padding:1rem 1.2rem}
 .compact p{margin:.4rem 0 .85rem;color:var(--muted)}
 .experiment-copy{margin-bottom:.7rem;color:#d2e3dc}
