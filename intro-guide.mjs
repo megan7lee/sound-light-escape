@@ -10,6 +10,16 @@ const slideDuration=8400;
 let index=0,timer=0,playing=false,finished=false;
 const localAmbience=document.getElementById('workshop-ambience');
 
+if(location.protocol==='file:'){
+  const start=document.getElementById('start');
+  document.getElementById('start-label').textContent='開啟線上遊戲';
+  document.getElementById('boot-status').textContent='目前開的是本機預覽。點「開啟線上遊戲」就能進入工坊。';
+  start.querySelector('kbd').hidden=true;
+  start.setAttribute('aria-keyshortcuts','Enter');
+  start.disabled=false;
+  start.addEventListener('click',()=>location.assign('https://megan7lee.github.io/sound-light-escape/'));
+}
+
 function setGuideAmbience(open){
   if(location.protocol!=='file:'){
     document.dispatchEvent(new CustomEvent('intro-guide-ambience',{detail:open}));
