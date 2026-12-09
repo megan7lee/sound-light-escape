@@ -47,7 +47,8 @@ const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
-let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer;
+let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, celebrating=false;
+let backgroundTrack, backgroundGain, backgroundPause, backgroundPlaying=false, doorBuffer;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 try {
@@ -222,6 +223,7 @@ function onPosition(position){
 
 function stopFireworks(){
   fireworksRevision++;
+  celebrating=false;
   clearTimeout(fireworksTimer);
   fireworksSound?.stop();
   fireworksSound=null;
@@ -230,6 +232,7 @@ function stopFireworks(){
 async function celebrateEscape(){
   stopFireworks();
   const revision=fireworksRevision;
+  celebrating=true;
   clearMoves();
   showExpression('happy');
   setMotion();
@@ -310,7 +313,11 @@ function clearMoves(){
 function setMotion(){
   const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open&&renderRecovery.hidden;
   world?.active(open);
+  setBackgroundPlaying(open&&!celebrating);
 }
+document.addEventListener('visibilitychange',setMotion);
+window.addEventListener('pageshow',setMotion);
+window.addEventListener('pagehide',()=>setBackgroundPlaying(false));
 function openActivity(title,tag,index=null){
   clearMoves();
   if(document.pointerLockElement)document.exitPointerLock();
@@ -364,6 +371,55 @@ function soundContext(){
     masterGain.connect(audio.destination);
   }
   return audio;
+}
+function setBackgroundPlaying(exploring){
+  const shouldPlay=exploring&&!document.hidden;
+  if(shouldPlay===backgroundPlaying)return;
+  clearTimeout(backgroundPause);
+  if(shouldPlay){
+    const context=soundContext();
+    if(!context)return;
+    if(!backgroundTrack){
+      backgroundTrack=new Audio(new URL('./media/workshop-ambience.m4a?v=ambience',import.meta.url));
+      backgroundTrack.loop=true;
+      backgroundGain=context.createGain();
+      backgroundGain.gain.value=0;
+      context.createMediaElementSource(backgroundTrack).connect(backgroundGain).connect(masterGain);
+    }
+    backgroundTrack.play().catch(()=>{});
+  }
+  backgroundPlaying=shouldPlay;
+  const gain=backgroundGain.gain;
+  gain.cancelScheduledValues(audio.currentTime);
+  if(document.hidden){
+    gain.setValueAtTime(0,audio.currentTime);
+    backgroundTrack.pause();
+    return;
+  }
+  gain.setTargetAtTime(shouldPlay?.10:0,audio.currentTime,shouldPlay?.15:.032);
+  if(!shouldPlay)backgroundPause=setTimeout(()=>backgroundTrack.pause(),220);
+}
+function playDoorSound(){
+  const context=soundContext();
+  if(!context)return;
+  if(!doorBuffer){
+    const rate=context.sampleRate;
+    doorBuffer=context.createBuffer(1,Math.ceil(rate*.74),rate);
+    const samples=doorBuffer.getChannelData(0);
+    let rumble=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate, noise=Math.random()*2-1;
+      rumble+=(noise-rumble)*.11;
+      const latch=Math.sin(2*Math.PI*690*t)*.07*Math.exp(-55*t);
+      const slide=t>.055?rumble*.20*Math.sin(Math.PI*(t-.055)/.685):0;
+      samples[i]=Math.min(t/.003,1)*(latch+slide);
+    }
+  }
+  const source=context.createBufferSource();
+  source.buffer=doorBuffer;
+  source.connect(masterGain);
+  source.onended=()=>source.disconnect();
+  source.start(context.currentTime+.12);
 }
 function prepareFireworks(){
   const context=soundContext();
@@ -656,6 +712,7 @@ function showLab(index){
         delete run.attempt;
       }
       state.done++;persist();updateNotebook();
+      playDoorSound();
     }
     session.complete=true;
     mirrorChoices.hidden=true;
@@ -839,7 +896,9 @@ $('exit-form').addEventListener('submit',e=>{
       }
       return;
     }
-    state.exitUnlocked=true;persist();updateNotebook();closeActivity();onPosition(world.position);
+    state.exitUnlocked=true;persist();updateNotebook();
+    playDoorSound();
+    closeActivity();onPosition(world.position);
     return;
   }
   exitFeedback.classList.remove('good');
