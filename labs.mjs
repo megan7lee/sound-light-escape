@@ -1,4 +1,4 @@
-import { curriculum } from './curriculum.mjs?v=animal-evidence';
+import { curriculum } from './curriculum.mjs?v=stone-evidence';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
 export const soundSpeeds={air:343,water:1480,wood:3800};
@@ -226,13 +226,16 @@ function drawChoice(ctx,{kind,mode,option,seen,transmission},phase){
     }
     text(ctx,carries?'訊號抵達':'訊號很弱或未抵達',235,72,carries?cyan:dim,26);
   }else if(kind==='source'){
-    const lit=mode==='lamp'||phase<.44;
-    text(ctx,mode==='lamp'?'自發光':phase<.44?'外燈開啟':'外燈關閉',370,43,lit?cyan:dim,28);
-    const brightness=lit?'#ffd887':'#24323d';
-    rect(ctx,190,73,56,55,brightness);
+    const outsideLampOn=phase<.44;
+    const lit=mode==='lamp'||outsideLampOn;
+    text(ctx,outsideLampOn?'外燈開啟':'外燈關閉',370,43,outsideLampOn?cyan:dim,28);
+    rect(ctx,190,73,56,55,lit?'#ffd887':'#24323d');
     rect(ctx,430,73,75,55,lit?'#c9b692':'#24323d');
-    if(lit)line(ctx,[[247,101],[428,101]],gold,5);
-    text(ctx,mode==='lamp'?'石牌得到光':lit?'看得見物體':'暗處看不見物體',348,155,lit?cyan:dim,25);
+    if(mode==='lamp')line(ctx,[[247,101],[428,101]],gold,5);
+    if(lit){
+      for(const x of [446,467,488])line(ctx,[[x,88],[x,114],[x+9,114]],'#665243',3);
+    }
+    text(ctx,'石牌',442,155,dim,25);
   }else if(kind==='mirrors'){
     const angle=Number(mode)*Math.PI/180/2;
     const hinge=[466,134];
