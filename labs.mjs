@@ -120,7 +120,6 @@ export const labs=[
     instruction:'轉動鏡面，讓藍色反射光照到牆上的圓形感應點。',
     hint:'看兩段光在鏡面上相接的位置。轉動鏡子時，哪一段改變方向？',
     initial:{slots:[-12]},
-    presets:[['角度甲',[-12]],['角度乙',[-6]],['角度丙',[7]],['角度丁',[0]]],
     sliders:[['鏡面角度',-14,12,1,'°']],
     feedback:s=>mirrorHitsTarget(s.slots[0])?'牆上感應點亮起了。按「檢查機關」。':'沿著藍色反射光看它落在哪裡。轉動鏡面，讓藍線照到牆上的圓形感應點。',
     result:outcome('光碰到鏡面後反射回原來的空間。轉動鏡面，反射光的方向也會改變。',s=>mirrorHitsTarget(s.slots[0])),

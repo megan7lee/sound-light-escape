@@ -1,4 +1,4 @@
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=walk-on-clear';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=clear-workbench';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -26,7 +26,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       well:choice.well,parts:Object.entries(choice.options).map(([id,{label}])=>[label,id])
     }:trays[index];
     const data=structuredClone(lab.initial);
-    const pieces=[], labels=[];
+    const pieces=[];
     let apply=()=>{},idle=()=>false;
     const box=(name,px,y,z,w,h,d,m)=>makeBox(name,x+px,y,z,w,h,d,m);
     const cyl=(name,px,y,z,d,h,m)=>cylinder(name,x+px,y,z,d,h,m,16);
@@ -37,17 +37,12 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
     function localBox(root,name,px,y,z,w,h,d,m){
       const mesh=makeBox(name,px,y,z,w,h,d,m);mesh.parent=root;return mesh;
     }
-    function part(root,label,axis,value,tagOffset){
+    function part(root,label,axis,value){
       const piece={root,label,axis,value,home:root.position.clone()};
-      pieces.push(piece);labels.push({label,root,tagOffset});
+      pieces.push(piece);
       return piece;
     }
-    function landmark(label,px,y,z,kind='target',visible){
-      const root=joint(label,px,y,z);
-      labels.push({label,root,kind,visible});
-      return root;
-    }
-    function lamp(origin,target,label='光源'){
+    function lamp(origin,target){
       const [px,y,z]=origin;
       const front=vector(px,y,z), direction=vector(...target).subtract(front).normalize();
       function barrel(name,d,length,offset,material){
@@ -63,7 +58,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       barrel('黃銅光圈',.245,.045,-.031,edge);
       barrel('發亮的燈芯',.153,.026,-.010,lensMat);
       box('燈筒電源指示',base.x,base.y+.092,base.z,.10,.020,.045,beamMat);
-      landmark(label,base.x,base.y+.09,base.z,'source');
     }
     function beam(from,to,material=beamMat,width=.032,name='光束'){
       const rod=cyl(name,0,1.2,-1.9,width,1,material);
@@ -103,7 +97,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       const rimHeight=darkCabinet?-.031:-.019;
       for(const side of [-1,1])localBox(well,'發光卡槽',side*.285,rimHeight,0,.022,.018,.38,amber);
       for(const side of [-1,1])localBox(well,'發光卡槽',0,rimHeight,side*.18,.59,.018,.022,amber);
-      if(!darkCabinet)labels.push({label:toolbox.well,root:well,well:true,tagOffset:choice?[0,-.075,.19]:null});
       const monitor=oscilloscope();
       const count=toolbox.parts.length;
       toolbox.parts.forEach(([label,value],i)=>{
@@ -126,7 +119,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
           localBox(root,label,0,.044,0,.34,.063,.20,frame);
           localBox(root,'試驗標本',0,.086,0,.29,.035,.16,material);
         }
-        part(root,label,'place',value,darkCabinet?[0,-.05,.27]:null);
+        part(root,label,'place',value);
       });
       let effect=()=>{};
       if(index===0){
@@ -167,8 +160,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             if(phone)terminal.rotation.z=Math.PI/2;
           }
           if(!phone){
-            landmark('發聲端',.79,1.26,-2.08,'source');
-            landmark('聆聽端',-.79,1.26,-2.08);
           }
           const left=[-.59,1.20,-2.08],right=[.59,1.20,-2.08];
           const cord=beam(left,right,amber,.034,'連接線或傳聲介質');
@@ -259,7 +250,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       }
       const screen=box('光屏',.94,1.35,-1.85,.06,.51,.41,ivory);
       const blockedSpot=box('白屏被遮住的部分',.898,1.35,-1.85,.012,.19,.19,frame);
-      landmark('白屏',.94,1.57,-1.85);
       const origins=[-.88,-.53,-.07,.39],ends=[-.53,-.07,.39,.91];
       const rays=origins.map((px,i)=>beam([px,1.35,-1.85],[ends[i],1.35,-1.85]));
       apply=()=>{
@@ -282,9 +272,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       part(mount,'鏡面','rotate',0);
       cyl('鏡座',mirror.x,1.09,mirror.z,.36,.075,wood);
       lamp(start,center);
-      let lit=false;
-      landmark('牆上感應點',target.x-.08,height+.25,target.z,'target',()=>!lit);
-      landmark('感應點已亮起',target.x-.08,height+.25,target.z,'target',()=>lit);
       box('牆上感應器底板',target.x+.05,height,target.z,.09,.49,.49,frame);
       const rim=cyl('感應器環形外框',target.x+.03,height,target.z,.40,.064,edge);
       rim.rotation.z=Math.PI/2;
@@ -293,8 +280,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       const litMaterial=new B.StandardMaterial('感應器亮綠燈',scene);
       litMaterial.emissiveColor=B.Color3.FromHexString('#85ffae');
       litMaterial.disableLighting=true;
-      landmark('入射光',source.x*.5,height+.16,(source.z+mirror.z)/2,'source');
-      const reflectionLabel=landmark('反射光',target.x*.5,height+.18,(target.z+mirror.z)/2,'target');
       beam(start,center)();
       const reflected=beam(center,end,reflectionMat,.034,'反射光');
       apply=()=>{
@@ -304,9 +289,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         const length=Math.min((target.x-mirror.x)/ray.x,ray.z>0?(-1.08-mirror.z)/ray.z:Infinity);
         const tip=[mirror.x+ray.x*length,height,mirror.z+ray.z*length];
         reflected(center,tip);
-        reflectionLabel.position.set(x+(mirror.x+tip[0])*.5,height+.17,(mirror.z+tip[2])*.5);
-        lit=lab.result.test(data);
-        receptor.material=lit?litMaterial:standby;
+        receptor.material=lab.result.test(data)?litMaterial:standby;
       };
     }
     lab.presets?.forEach(([label,values],i)=>{
@@ -324,7 +307,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       apply(animate);
     }
     return {
-      data,pieces,labels,well,idle,
+      data,pieces,well,idle,
       reset(){
         Object.assign(data,structuredClone(lab.initial));
         for(const piece of pieces)piece.root.position.copyFrom(piece.home);

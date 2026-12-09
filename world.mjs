@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=walk-on-clear';
+import { createBenches } from './bench.mjs?v=clear-workbench';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -355,7 +355,17 @@ export function createWorld(canvas, markers, lessons, event) {
   clueAnchors.forEach(({node})=>node.classList.add('clue-marker'));
   let active=false, current=0, solved=[], found=[], gateUnlocked=false;
   let inspection=null, drag=null, reach=null, reachUntil=0;
-  const interactionTags=[];
+  let highlightedMeshes=[];
+  const outlineColor=B.Color3.FromHexString('#ffce83');
+  function highlightPart(piece){
+    for(const mesh of highlightedMeshes)mesh.renderOutline=false;
+    highlightedMeshes=piece?.root.getChildMeshes()??[];
+    for(const mesh of highlightedMeshes){
+      mesh.outlineColor=outlineColor;
+      mesh.outlineWidth=.012;
+      mesh.renderOutline=true;
+    }
+  }
   function project(point){
     return B.Vector3.Project(point,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),
       new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight));
@@ -368,16 +378,8 @@ export function createWorld(canvas, markers, lessons, event) {
     lamps[5].fixture.setEnabled(index!==4);
     lamps[6].fixture.setEnabled(index!==5);
     inspection=index;
-    interactionTags.splice(0).forEach(tag=>tag.node.remove());
-    if(index===null)return;
-    avatar.face(Math.PI);
-    for(const tag of benches[index].labels){
-      const node=makeMarker(tag.label);
-      node.classList.add('part-tag');
-      if(tag.well)node.classList.add('drop-tag');
-      if(tag.kind)node.classList.add(tag.kind==='source'?'light-source-tag':'light-target-tag');
-      interactionTags.push({...tag,node});
-    }
+    highlightPart(null);
+    if(index!==null)avatar.face(Math.PI);
   }
   function workData(){return inspection===null?null:benches[inspection];}
   function screenPoint(clientX,clientY){
@@ -578,14 +580,6 @@ export function createWorld(canvas, markers, lessons, event) {
       node.hidden=p.x<50||p.x>canvas.clientWidth-50||p.y<49||p.y>canvas.clientHeight-55;
       if(!node.hidden)node.style.transform=`translate(${p.x}px,${p.y}px)`;
     });
-    for(const {root,node,well,kind,visible,tagOffset} of interactionTags){
-      const bench=workData();
-      node.hidden=Boolean((visible&&!visible())||(!well&&!kind&&bench?.well&&root!==drag?.piece.root&&distance(root.position,bench.well.position)<.08));
-      if(node.hidden)continue;
-      const offset=tagOffset?vec(...tagOffset):vec(0,well?.21:kind?.13:.18,0);
-      const p=project(root.position.add(offset));
-      node.style.transform=`translate(${p.x}px,${p.y}px)`;
-    }
   }
   const resize=new ResizeObserver(()=>engine.resize());resize.observe(canvas.parentElement);
   setSpawn(spawn.x,spawn.z);
@@ -599,7 +593,7 @@ export function createWorld(canvas, markers, lessons, event) {
     },
     express:avatar.express,
     rest:avatar.rest,
-    inspect, beginPart,movePart,endPart,
+    inspect, highlightPart,beginPart,movePart,endPart,
     bench(index){return benches[index];},
     keyboardPart(index,part,delta){
       if(inspection!==index)return;

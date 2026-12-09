@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=walk-on-clear';
-import { story } from './story.mjs?v=walk-on-clear';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=resume-render';
+import { labs, drawLab } from './labs.mjs?v=clear-workbench';
+import { story } from './story.mjs?v=clear-workbench';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=clear-workbench';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -17,6 +17,7 @@ const renderRecovery=$('render-recovery');
 let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
+const equipmentRail=$('equipment-rail');
 const keyName='sound-light-escape-v1';
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
@@ -25,6 +26,11 @@ const entryChime={sequence:[
   [392,.045,.15,.015],
   [523.25,.052,.17,.02],
   [659.25,.06,.36]
+]};
+const correctChime={sequence:[
+  [523.25,.10,.11,.018],
+  [659.25,.11,.12,.018],
+  [783.99,.12,.23]
 ]};
 const soundGain=2;
 const volumeKey='sound-light-volume';
@@ -306,6 +312,8 @@ function closeActivity(){
   session=null;draggingPart=false;
   roomTimer.hidden=true;
   activity.hidden=true;
+  equipmentRail.hidden=true;
+  equipmentRail.replaceChildren();
   $('exit-overlay').hidden=true;
   $('digit-overlay').hidden=true;
   $('world-actions').hidden=false;
@@ -338,7 +346,7 @@ function soundContext(){
   }
   return audio;
 }
-function playTone(tone){
+function playTone(tone,feedback=false){
   stopTone();
   if(!tone)return;
   try {
@@ -364,7 +372,7 @@ function playTone(tone){
     oscillator.connect(gain).connect(masterGain);
     oscillator.start(now);
     if(at>now)oscillator.stop(at+.012);
-    playingTone=oscillator;
+    if(!feedback)playingTone=oscillator;
     oscillator.addEventListener('ended',()=>{
       const current=playingTone===oscillator;
       if(current)playingTone=undefined;
@@ -475,12 +483,29 @@ function showLab(index){
   }
   showExpression('thinking');
   const bench=world.bench(index);
+  const equipmentButtons=[...bench.pieces].sort((a,b)=>b.home.x-a.home.x).map(piece=>{
+    const control=button(piece.label,()=>{
+      const selected=control.getAttribute('aria-pressed')!=='true';
+      for(const item of equipmentButtons)item.setAttribute('aria-pressed',String(selected&&item===control));
+      world.highlightPart(selected?piece:null);
+    },'option');
+    control.setAttribute('aria-pressed','false');
+    return control;
+  });
+  equipmentRail.append(...equipmentButtons);
+  if(bench.well)equipmentRail.append(element('span','投放區在桌面金框'));
+  equipmentRail.hidden=!equipmentRail.hasChildNodes();
   let taskIndex=0;
+  const mirrorLab=index===6;
+  let prediction=null;
+  const predictionButtons=element('div',null,'lab-controls');
+  session.mechanismLocked=mirrorLab;
   bench.reset();
-  const feedback=element('p',lab.presets?'點桌上四個設定鍵切換，也可直接拖動機關微調。':'在場景中拖動有標示的零件。','feedback');
+  const feedback=element('p','拖曳桌上的零件，或點畫面下方的名稱找出器材。','feedback');
   feedback.setAttribute('role','status');
   const actions=element('div',null,'actions');
   const keyboard=element('details',null,'bench-keyboard');
+  keyboard.hidden=mirrorLab;
   keyboard.name='bench-extra';
   keyboard.append(element('summary','鍵盤操作'));
   const shortcuts=element('div',null,'lab-controls');
@@ -503,9 +528,32 @@ function showLab(index){
   session.onAudioError=()=>notify('這段錄音載入失敗，請再試一次。','bad');
   const hint=button('給我一點提示',()=>{
     if(run){run.attempt.hints++;checkpointRoom();}
-    showExpression('thinking');notify(episode.nudge);
+    showExpression('thinking');
+    notify(session.mechanismLocked?'找出哪一段從固定的光源出發，哪一段是碰到鏡面後才出現的。':episode.nudge);
   });
   const check=interactionButton('檢查機關',()=>{
+    if(session.mechanismLocked){
+      if(prediction===null){notify('請先選一個預測，再按 E 確認。','bad');return;}
+      const correct=prediction===0;
+      if(run){
+        run.attempt.checks++;
+        run.attempt.firstCorrect??=correct;
+      }
+      checkpointRoom();
+      if(!correct){
+        showExpression('puzzled');
+        notify('再看看固定的光源。光打到鏡子之前和之後，哪一段會受鏡面角度影響？','bad');
+        return;
+      }
+      session.mechanismLocked=false;
+      predictionButtons.hidden=true;
+      keyboard.hidden=false;
+      check.lastChild.textContent='檢查機關';
+      updateObjective();
+      showExpression('discovery');
+      notify('預測正確。現在拖曳鏡面，看看哪一段光改變方向。','good');
+      return;
+    }
     const task=lab.tasks?.[taskIndex];
     const correct=task?bench.data.mode===task[0]:lab.result.test(bench.data);
     if(run){
@@ -519,6 +567,7 @@ function showLab(index){
       notify('機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
       return;
     }
+    playTone(correctChime,true);
     if(task&&taskIndex<lab.tasks.length-1){
       const previous=lab.feedback(bench.data);
       taskIndex++;
@@ -544,6 +593,7 @@ function showLab(index){
     }
     session.complete=true;
     session.canWalkAway=true;
+    if(lab.tasks)stageProgress.textContent=`已完成 ${lab.tasks.length}／${lab.tasks.length} 段`;
     timerLabel.textContent='解謎用時';
     roomTimer.classList.add('done');
     showExpression('happy');
@@ -592,8 +642,18 @@ function showLab(index){
   storyNext.hidden=true;
   const objective=element('div',null,'room-objective');
   const goal=element('p');
-  objective.append(element('h3','解謎任務'),goal);
-  function updateObjective(){goal.textContent=lab.tasks?.[taskIndex][1]??episode.goal;}
+  const heading=element('h3','解謎任務');
+  const stageProgress=element('span',null,'task-progress');
+  if(lab.tasks){
+    stageProgress.setAttribute('aria-live','polite');
+    heading.append(stageProgress);
+  }
+  objective.append(heading,goal);
+  function updateObjective(){
+    if(lab.tasks)stageProgress.textContent=`第 ${taskIndex+1} 段／共 ${lab.tasks.length} 段`;
+    goal.textContent=session.mechanismLocked?'先預測。光源固定，只轉動鏡面時，哪一段光線的方向會改變？'
+      :lab.tasks?.[taskIndex][1]??episode.goal;
+  }
   updateObjective();
   board.append(objective);
   if(lab.music)board.append(element('p',`試聽曲目《${lab.music}》`,'listening-song'));
@@ -602,6 +662,18 @@ function showLab(index){
     const legend=element('p',null,'ray-key');
     legend.append(element('span','黃線：入射光'),element('span','藍線：反射光'));
     board.append(legend);
+    for(const [choice,label] of ['只有藍色反射光','只有黃色入射光','兩段光都會改變','兩段光都維持原方向'].entries()){
+      const option=button(label,()=>{
+        prediction=choice;
+        for(const item of predictionButtons.children)item.setAttribute('aria-pressed',String(item===option));
+        notify('已選擇。按 E 確認預測。');
+      },'option');
+      option.setAttribute('aria-pressed','false');
+      predictionButtons.append(option);
+    }
+    check.lastChild.textContent='確認預測';
+    notify('先看黃色與藍色的光從哪裡出發，再選一個預測。');
+    board.append(predictionButtons);
   }
   if(graph)board.append(graph);
   board.append(feedback,storyNext,actions,narrative,keyboard);
@@ -927,7 +999,7 @@ for(const b of document.querySelectorAll('[data-move]')){
 cameraCanvas.addEventListener('pointerdown',e=>{
   if(!playing||document.pointerLockElement||resetDialog.open||!e.isPrimary||e.button!==0)return;
   if(session){
-    if(session.index!==null&&!session.complete&&world.beginPart(e.clientX,e.clientY)){
+    if(session.index!==null&&!session.complete&&!session.mechanismLocked&&world.beginPart(e.clientX,e.clientY)){
       draggingPart=true;
       cameraCanvas.setPointerCapture(e.pointerId);
       e.preventDefault();
@@ -941,7 +1013,7 @@ cameraCanvas.addEventListener('pointermove',e=>{
   if(!playing||document.pointerLockElement||resetDialog.open)return;
   if(session){
     if(draggingPart)markActivity();
-    if(session.index!==null&&!session.complete)world.movePart(e.clientX,e.clientY);
+    if(session.index!==null&&!session.complete&&!session.mechanismLocked)world.movePart(e.clientX,e.clientY);
     return;
   }
   if(portraitPointer?.id!==e.pointerId)return;
