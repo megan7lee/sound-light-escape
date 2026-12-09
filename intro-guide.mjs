@@ -6,8 +6,19 @@ const previous=document.getElementById('intro-guide-prev');
 const next=document.getElementById('intro-guide-next');
 const play=document.getElementById('intro-guide-play');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const slideDuration=6200;
+const slideDuration=8400;
 let index=0,timer=0,playing=false,finished=false;
+const localAmbience=document.getElementById('workshop-ambience');
+
+function setGuideAmbience(open){
+  if(location.protocol!=='file:'){
+    document.dispatchEvent(new CustomEvent('intro-guide-ambience',{detail:open}));
+    return;
+  }
+  if(!open){localAmbience.pause();return;}
+  localAmbience.volume=Number(document.getElementById('volume').value)/500;
+  localAmbience.play().catch(()=>{});
+}
 
 function render(){
   clearTimeout(timer);
@@ -31,12 +42,14 @@ launch.addEventListener('click',()=>{
   finished=false;
   playing=!reducedMotion.matches;
   dialog.showModal();
+  setGuideAmbience(true);
   render();
 });
 document.getElementById('close-intro-guide').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('close',()=>{
   playing=false;
   clearTimeout(timer);
+  setGuideAmbience(false);
   launch.focus();
 });
 previous.addEventListener('click',()=>{

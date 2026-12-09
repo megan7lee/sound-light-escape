@@ -49,6 +49,7 @@ const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
 let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, fireworksActive=false;
 let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
+let guideOpen=false;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 let draftCode='', draftStartedAt;
@@ -356,8 +357,12 @@ function setMotion(){
   world?.active(open);
 }
 function resumeBackground(){
-  setBackgroundPlaying(backgroundStarted&&!document.hidden);
+  setBackgroundPlaying((backgroundStarted||guideOpen)&&!document.hidden);
 }
+document.addEventListener('intro-guide-ambience',event=>{
+  guideOpen=event.detail;
+  resumeBackground();
+});
 document.addEventListener('visibilitychange',resumeBackground);
 window.addEventListener('pageshow',resumeBackground);
 window.addEventListener('pagehide',()=>setBackgroundPlaying(false));
@@ -421,8 +426,7 @@ function setBackgroundPlaying(shouldPlay){
     const context=soundContext();
     if(!context)return;
     if(!backgroundTrack){
-      backgroundTrack=new Audio(new URL('./media/workshop-ambience.m4a?v=ambience',import.meta.url));
-      backgroundTrack.loop=true;
+      backgroundTrack=$('workshop-ambience');
       backgroundGain=context.createGain();
       backgroundGain.gain.value=0;
       context.createMediaElementSource(backgroundTrack).connect(backgroundGain).connect(masterGain);
