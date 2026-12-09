@@ -47,7 +47,7 @@ const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
-let playbackRevision=0, fireworksTimer, fireworksSound;
+let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 try {
@@ -221,18 +221,22 @@ function onPosition(position){
 }
 
 function stopFireworks(){
+  fireworksRevision++;
   clearTimeout(fireworksTimer);
   fireworksSound?.stop();
   fireworksSound=null;
   $('escape-fireworks').replaceChildren();
 }
-function celebrateEscape(){
+async function celebrateEscape(){
   stopFireworks();
+  const revision=fireworksRevision;
   clearMoves();
   showExpression('happy');
   setMotion();
   cameraCanvas.focus({preventScroll:true});
   announce('任務完成！在戶外欣賞慶祝煙火。');
+  const soundtrack=await prepareFireworks();
+  if(revision!==fireworksRevision)return;
   const display=$('escape-fireworks');
   const bursts=[
     [26,31,0,'#ffc36d'],[73,27,380,'#a2ebff'],[47,19,700,'#fff09e'],
@@ -251,7 +255,7 @@ function celebrateEscape(){
     }
     return burst;
   }));
-  playFireworks(bursts.map(([, ,delay])=>delay));
+  if(soundtrack)playFireworks(soundtrack);
   fireworksTimer=window.setTimeout(()=>{
     stopFireworks();
     showReport();
@@ -361,36 +365,29 @@ function soundContext(){
   }
   return audio;
 }
-function playFireworks(delays){
-  try{
-    const context=soundContext();
-    if(!context)return;
-    const rate=context.sampleRate, tail=.72;
-    const length=Math.ceil(rate*(delays.at(-1)/1000+tail));
-    const buffer=context.createBuffer(1,length,rate);
-    const samples=buffer.getChannelData(0);
-    for(const [index,delay] of delays.entries()){
-      const start=Math.round(delay*rate/1000), end=Math.min(length,start+Math.floor(tail*rate));
-      let lowNoise=0, crackle=0;
-      for(let frame=start;frame<end;frame++){
-        const t=(frame-start)/rate, noise=Math.random()*2-1;
-        lowNoise+=(noise-lowNoise)*.065;
-        crackle=Math.random()<.0025?1:crackle*.985;
-        const boom=Math.sin(2*Math.PI*((68+index*8)*t-16*t*t))*.15*Math.exp(-19*t);
-        const hiss=(noise-lowNoise)*(.11*Math.exp(-61*t)+.16*crackle*Math.exp(-5*t));
-        samples[frame]+=Math.min(1,t/.003)*(boom+hiss+lowNoise*.24*Math.exp(-11*t));
-      }
-    }
-    const source=context.createBufferSource();
-    source.buffer=buffer;
-    source.connect(masterGain);
-    source.onended=()=>{
-      if(fireworksSound===source)fireworksSound=null;
-      source.disconnect();
-    };
-    source.start();
-    fireworksSound=source;
-  }catch{}
+function prepareFireworks(){
+  const context=soundContext();
+  if(!context)return;
+  fireworksBuffer??=fetch(new URL('./media/escape-fireworks.wav?v=suno',import.meta.url),{
+    signal:AbortSignal.timeout(4500)
+  }).then(response=>{
+    if(!response.ok)throw new Error('煙火音效載入失敗');
+    return response.arrayBuffer();
+  }).then(bytes=>context.decodeAudioData(bytes)).catch(()=>{
+    fireworksBuffer=null;
+  });
+  return fireworksBuffer;
+}
+function playFireworks(buffer){
+  const source=audio.createBufferSource();
+  source.buffer=buffer;
+  source.connect(masterGain);
+  source.onended=()=>{
+    if(fireworksSound===source)fireworksSound=null;
+    source.disconnect();
+  };
+  source.start();
+  fireworksSound=source;
 }
 function playTone(tone,feedback=false){
   stopTone();
@@ -774,6 +771,7 @@ function closeDigit(){
 $('digit-ok').onclick=closeActivity;
 
 function showReport(retried=false){
+  void prepareFireworks();
   if(session)closeActivity();
   openActivity('成功逃出寶石工坊','任務完成');
   session.canWalkAway=true;
@@ -902,6 +900,7 @@ function assessmentPending(phase){
   return Boolean(state.assessments&&!state.assessments[phase]?.submitted);
 }
 function showAssessment(phase){
+  if(phase==='post')void prepareFireworks();
   clearMoves();
   assessmentPhase=phase;
   confirmingBlanks=false;
