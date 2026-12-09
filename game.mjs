@@ -47,7 +47,7 @@ const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
-let playbackRevision=0, fireworksTimer;
+let playbackRevision=0, fireworksTimer, fireworksSound;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 try {
@@ -222,6 +222,8 @@ function onPosition(position){
 
 function stopFireworks(){
   clearTimeout(fireworksTimer);
+  fireworksSound?.stop();
+  fireworksSound=null;
   $('escape-fireworks').replaceChildren();
 }
 function celebrateEscape(){
@@ -249,6 +251,7 @@ function celebrateEscape(){
     }
     return burst;
   }));
+  playFireworks(bursts.map(([, ,delay])=>delay));
   fireworksTimer=window.setTimeout(()=>{
     stopFireworks();
     showReport();
@@ -357,6 +360,37 @@ function soundContext(){
     masterGain.connect(audio.destination);
   }
   return audio;
+}
+function playFireworks(delays){
+  try{
+    const context=soundContext();
+    if(!context)return;
+    const rate=context.sampleRate, tail=.72;
+    const length=Math.ceil(rate*(delays.at(-1)/1000+tail));
+    const buffer=context.createBuffer(1,length,rate);
+    const samples=buffer.getChannelData(0);
+    for(const [index,delay] of delays.entries()){
+      const start=Math.round(delay*rate/1000), end=Math.min(length,start+Math.floor(tail*rate));
+      let lowNoise=0, crackle=0;
+      for(let frame=start;frame<end;frame++){
+        const t=(frame-start)/rate, noise=Math.random()*2-1;
+        lowNoise+=(noise-lowNoise)*.065;
+        crackle=Math.random()<.0025?1:crackle*.985;
+        const boom=Math.sin(2*Math.PI*((68+index*8)*t-16*t*t))*.15*Math.exp(-19*t);
+        const hiss=(noise-lowNoise)*(.11*Math.exp(-61*t)+.16*crackle*Math.exp(-5*t));
+        samples[frame]+=Math.min(1,t/.003)*(boom+hiss+lowNoise*.24*Math.exp(-11*t));
+      }
+    }
+    const source=context.createBufferSource();
+    source.buffer=buffer;
+    source.connect(masterGain);
+    source.onended=()=>{
+      if(fireworksSound===source)fireworksSound=null;
+      source.disconnect();
+    };
+    source.start();
+    fireworksSound=source;
+  }catch{}
 }
 function playTone(tone,feedback=false){
   stopTone();
