@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=clear-tools';
-import { story } from './story.mjs?v=clear-tools';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=clear-tools';
+import { labs, drawLab } from './labs.mjs?v=story-missions';
+import { story } from './story.mjs?v=story-missions';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=story-missions';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -863,8 +863,8 @@ function showLab(index){
   function updateObjective(){
     if(lab.tasks)stageProgress.textContent=`第 ${taskIndex+1} 段／共 ${lab.tasks.length} 段`;
     if(mirrorPhase)stageProgress.textContent={predict:'1／3 預測',observe:'2／3 觀察',explain:'3／3 解釋'}[mirrorPhase];
-    if(mirrorPhase==='predict')goal.textContent='光源固定，只轉動鏡面時，哪一段光線的方向會改變？';
-    else if(mirrorPhase==='explain')goal.textContent='感應點原本沒亮，你只調整了鏡面。為什麼後來感應點亮了？';
+    if(mirrorPhase==='predict')goal.textContent=episode.predict;
+    else if(mirrorPhase==='explain')goal.textContent=episode.explain;
     else goal.textContent=lab.tasks?.[taskIndex][1]??episode.goal;
   }
   function showMirrorChoices(labels){
@@ -1235,7 +1235,7 @@ $('lock-view').onclick=()=>{
   try{cameraCanvas.requestPointerLock()?.catch?.(()=>announce('目前可按住畫面拖曳，改變視角。'));}catch{announce('目前可按住畫面拖曳，改變視角。');}
 };
 document.addEventListener('keydown',e=>{
-  if(assessmentDialog.open)return;
+  if(assessmentDialog.open||$('intro-guide')?.open)return;
   if(e.target===volumeInput)return;
   if(e.code==='Escape'&&session&&!resetDialog.open){
     e.preventDefault();

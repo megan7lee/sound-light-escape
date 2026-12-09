@@ -7,8 +7,10 @@
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=clear-tools">
+  <link rel="stylesheet" href="./intro-guide.css?v=story-missions">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=wall-wave-hints"></script>
+  <script type="module" src="./game.mjs?v=story-missions"></script>
+  <script type="module" src="./intro-guide.mjs?v=story-missions"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -91,7 +93,10 @@
               <input id="student-code" type="text" inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="student-records-note" required>
               <small id="student-records-note">輸入年級、兩位班級、兩位座號。四年甲班 1 號填 40101，四年乙班 8 號填 40208。</small>
             </div>
-            <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
+            <div class="intro-actions">
+              <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
+              <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span aria-hidden="true">▶</span> 觀看玩法動畫</button>
+            </div>
             <p id="boot-status" class="boot" role="status"></p>
           </div>
         </div>
@@ -122,6 +127,43 @@
       <button class="practice-lock" id="practice-lock" type="button" disabled>練習四格密碼鎖</button>
     </aside>
   </main>
+
+  <dialog id="intro-guide" aria-labelledby="intro-guide-title">
+    <div class="guide-content">
+      <header class="guide-header">
+        <h2 id="intro-guide-title">出發前，學會這四步</h2>
+        <button id="close-intro-guide" type="button" autofocus>返回首頁</button>
+      </header>
+      <section class="guide-slide" data-scene="walk">
+        <div class="guide-illustration" aria-hidden="true"><span class="guide-door">01</span><span class="guide-move"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+        <h3>走進密室</h3>
+        <p>用 WASD 或方向鍵操控琥珀走路，按住畫面拖曳可以轉動視角。</p>
+      </section>
+      <section class="guide-slide" data-scene="read" hidden>
+        <div class="guide-illustration" aria-hidden="true"><span class="guide-note"><i></i><i></i><i></i></span><span class="guide-read-key"><kbd>E</kbd></span></div>
+        <h3>找線索、做判斷</h3>
+        <p>靠近字條按 E 閱讀，再按 E 收進筆記。想想故事裡的哪個細節，能幫你解開機關。</p>
+      </section>
+      <section class="guide-slide" data-scene="test" hidden>
+        <div class="guide-illustration" aria-hidden="true"><span class="guide-slot"></span><span class="guide-piece"></span><span class="guide-check">✓</span></div>
+        <h3>操作機關驗證</h3>
+        <p>在桌前按 E 開始操作。拖曳器材或調整裝置，看看聲音或光線怎麼變，再按 E 檢查。</p>
+      </section>
+      <section class="guide-slide" data-scene="exit" hidden>
+        <div class="guide-illustration" aria-hidden="true"><span class="guide-pin"><i></i><i></i><i></i><i></i></span><span class="guide-unlock">✓</span></div>
+        <h3>集齊密碼，走到戶外</h3>
+        <p>解開十關，留意四張出口密碼。到升降井輸入四位數，再操控琥珀走到戶外完成後測。</p>
+      </section>
+      <div class="guide-footer">
+        <span id="intro-guide-step" aria-live="polite"></span>
+        <div class="guide-buttons">
+          <button id="intro-guide-prev" type="button">上一步</button>
+          <button id="intro-guide-play" type="button">暫停</button>
+          <button id="intro-guide-next" type="button" class="primary">下一步</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="assessment-dialog" aria-labelledby="assessment-title">
     <form id="assessment-form" class="compact">

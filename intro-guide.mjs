@@ -1,0 +1,59 @@
+const dialog=document.getElementById('intro-guide');
+const launch=document.getElementById('play-intro-guide');
+const slides=[...dialog.querySelectorAll('.guide-slide')];
+const counter=document.getElementById('intro-guide-step');
+const previous=document.getElementById('intro-guide-prev');
+const next=document.getElementById('intro-guide-next');
+const play=document.getElementById('intro-guide-play');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const slideDuration=6200;
+let index=0,timer=0,playing=false,finished=false;
+
+function render(){
+  clearTimeout(timer);
+  slides.forEach((slide,position)=>{slide.hidden=position!==index;});
+  dialog.dataset.playing=String(playing);
+  counter.textContent=`${index+1}／${slides.length} · ${slides[index].querySelector('h3').textContent}`;
+  previous.disabled=index===0;
+  next.textContent=index===slides.length-1?'完成':'下一步';
+  play.textContent=playing?'暫停':finished?'重播':'播放';
+  if(!playing)return;
+  timer=setTimeout(()=>{
+    if(!dialog.open)return;
+    if(index<slides.length-1)index++;
+    else{playing=false;finished=true;}
+    render();
+  },slideDuration);
+}
+
+launch.addEventListener('click',()=>{
+  index=0;
+  finished=false;
+  playing=!reducedMotion.matches;
+  dialog.showModal();
+  render();
+});
+document.getElementById('close-intro-guide').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('close',()=>{
+  playing=false;
+  clearTimeout(timer);
+  launch.focus();
+});
+previous.addEventListener('click',()=>{
+  index--;
+  finished=false;
+  render();
+});
+next.addEventListener('click',()=>{
+  if(index===slides.length-1){dialog.close();return;}
+  index++;
+  render();
+});
+play.addEventListener('click',()=>{
+  if(finished){
+    index=0;
+    finished=false;
+  }
+  playing=!playing;
+  render();
+});
