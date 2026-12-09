@@ -974,6 +974,11 @@ $('reset').onclick=()=>{
   resetDialog.showModal();setMotion();
 };
 $('cancel-reset').onclick=()=>resetDialog.close();
+resetDialog.addEventListener('keydown',event=>{
+  if(event.code!=='KeyE'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
+  event.preventDefault();
+  if(!event.repeat)$('confirm-reset').click();
+});
 $('confirm-reset').onclick=()=>{
   stopFireworks();
   replayingExit=false;
