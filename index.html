@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=clear-workbench">
+  <link rel="stylesheet" href="./style.css?v=equipment-names">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=clear-workbench"></script>
+  <script type="module" src="./game.mjs?v=themed-tools"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -91,7 +91,7 @@
               <input id="student-code" type="text" inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="student-records-note" required>
               <small id="student-records-note">輸入年級、兩位班級、兩位座號。四年甲班 1 號填 40101，四年乙班 8 號填 40208。</small>
             </div>
-            <button type="button" id="start" class="primary" disabled>正在準備工坊…</button>
+            <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
             <p id="boot-status" class="boot" role="status"></p>
           </div>
         </div>
@@ -131,7 +131,7 @@
       <p id="assessment-status" role="status"></p>
       <div class="actions">
         <button id="assessment-back" type="button">上一題</button>
-        <button id="assessment-next" type="submit" class="primary">下一題</button>
+        <button id="assessment-next" type="submit" class="primary" aria-keyshortcuts="Enter"><kbd>Enter</kbd> <span id="assessment-next-label">下一題</span></button>
       </div>
     </form>
   </dialog>

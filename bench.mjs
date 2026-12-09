@@ -1,3 +1,4 @@
+import { createPropModels } from './props.mjs?v=themed-tools';
 import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=clear-workbench';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
@@ -19,6 +20,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
   lensMat.emissiveColor=B.Color3.FromHexString('#fff4c1');
   lensMat.disableLighting=true;
   beamMat.disableLighting=true;
+  const makeProp=createPropModels(B,scene,makeBox,cylinder,materials);
   return stations.map(({x},index)=>{
     const lab=labs[index], choice=lab.choice;
     const darkCabinet=choice?.kind==='source';
@@ -109,16 +111,20 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             localBox(root,'止振夾夾口',0,.035,.055,.25,.052,.14,color);
           }else{
             const padded=value==='減振';
-            localBox(root,label,0,.036,0,padded?.30:.24,padded?.078:.047,.17,color);
+            const shape=B.MeshBuilder.CreateSphere(label,{
+              diameterX:padded?.30:.22,diameterY:padded?.091:.051,diameterZ:padded?.18:.145,segments:16
+            },scene);
+            shape.position.y=padded?.037:.015;
+            shape.scaling.z=value==='輕撥'?1.28:1;
+            shape.material=color;shape.parent=root;
           }
         }else if(index===1){
-          localBox(root,label,0,.03,0,.39,.053,.071,color).rotation.y=.35;
-          localBox(root,'鼓槌頭',.17,.047,-.061,.066+drumTools[value][1]*.002,.092,.12,color);
-        }else{
-          const material=[blue,amber,green,ivory][i];
-          localBox(root,label,0,.044,0,.34,.063,.20,frame);
-          localBox(root,'試驗標本',0,.086,0,.29,.035,.16,material);
-        }
+          const handle=makeBox('鼓槌木柄',0,.033,0,.31,.037,.042,wood);
+          handle.rotation.y=.35;handle.parent=root;
+          const size=.077+drumTools[value][1]*.004;
+          const head=B.MeshBuilder.CreateSphere('鼓槌頭',{diameter:size,segments:16},scene);
+          head.position.set(.145,size*.46,-.052);head.material=color;head.parent=root;
+        }else makeProp(root,choice.kind,value);
         part(root,label,'place',value);
       });
       let effect=()=>{};
@@ -158,8 +164,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
           for(const side of [-1,1]){
             const terminal=cyl(phone?'紙杯':'聲音測試器',side*.73,1.19,-2.08,.24,.29,ivory);
             if(phone)terminal.rotation.z=Math.PI/2;
-          }
-          if(!phone){
           }
           const left=[-.59,1.20,-2.08],right=[.59,1.20,-2.08];
           const cord=beam(left,right,amber,.034,'連接線或傳聲介質');

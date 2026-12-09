@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=clear-workbench';
 import { story } from './story.mjs?v=clear-workbench';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=clear-workbench';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=themed-tools';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -17,7 +17,7 @@ const renderRecovery=$('render-recovery');
 let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
-const equipmentRail=$('equipment-rail');
+const equipmentRail=$('equipment-rail'), startButton=$('start');
 const keyName='sound-light-escape-v1';
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
@@ -153,7 +153,7 @@ function updateNotebook(){
   });
   $('notes').replaceChildren(...sections);
   $('code-preview').textContent=digits.map(([slot,digit])=>slot<state.done?digit:'·').join(' ');
-  $('start').textContent=state.escaped?(assessmentPending('post')?'繼續後測 →':'查看成果')
+  $('start-label').textContent=state.escaped?(assessmentPending('post')?'繼續後測 →':'查看成果')
     :state.done||state.assessments?.pre?.submitted?'繼續探索 →':freshAssessmentRun()?'開始前測 →':'操控琥珀 →';
   world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked,state.clues);
 }
@@ -828,6 +828,7 @@ function showAssessment(phase){
   persist();
   renderAssessment(quiz);
   assessmentDialog.showModal();
+  focusAssessmentAnswer();
   setMotion();
 }
 function renderAssessment(quiz){
@@ -836,7 +837,7 @@ function renderAssessment(quiz){
   const [title,prompt,options]=questions[quiz.index];
   $('assessment-progress').textContent=`第 ${quiz.index+1}／${questions.length} 題`;
   $('assessment-back').disabled=quiz.index===0;
-  $('assessment-next').textContent=quiz.index===questions.length-1?'交卷':'下一題';
+  $('assessment-next-label').textContent=quiz.index===questions.length-1?'交卷':'下一題';
   assessmentStatus.textContent='';
   assessmentQuestion.replaceChildren(element('legend',title+'　'+prompt));
   options.forEach((option,index)=>{
@@ -854,11 +855,20 @@ function renderAssessment(quiz){
     assessmentQuestion.append(label);
   });
 }
+function focusAssessmentAnswer(){
+  const answer=assessmentQuestion.querySelector('input:checked')??assessmentQuestion.querySelector('input');
+  answer?.focus({preventScroll:true});
+}
+assessmentQuestion.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
+  event.preventDefault();
+  if(!event.repeat)assessmentForm.requestSubmit();
+});
 $('assessment-back').onclick=()=>{
   const quiz=state.assessments[assessmentPhase];
   quiz.index--;
   persist();renderAssessment(quiz);
-  assessmentQuestion.querySelector('input')?.focus();
+  focusAssessmentAnswer();
 };
 assessmentForm.onsubmit=e=>{
   e.preventDefault();
@@ -868,7 +878,7 @@ assessmentForm.onsubmit=e=>{
   if(quiz.index<assessments[phase].length-1){
     quiz.index++;
     persist();renderAssessment(quiz);
-    assessmentQuestion.querySelector('input')?.focus();
+    focusAssessmentAnswer();
     return;
   }
   const unanswered=quiz.answers.filter(answer=>!answer).length;
@@ -896,9 +906,11 @@ studentCode.addEventListener('input',()=>{
   studentCode.setCustomValidity('');
 });
 studentCode.addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&!event.isComposing)$('start').click();
+  if(event.key!=='Enter'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
+  event.preventDefault();
+  if(!event.repeat)startButton.click();
 });
-$('start').onclick=()=>{
+startButton.onclick=()=>{
   if(!world)return;
   if(freshAssessmentRun()&&!state.classRun){
     if(!studentCode.checkValidity()){
@@ -974,6 +986,16 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(resetDialog.open||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+  if(!playing&&!intro.hidden){
+    if(e.defaultPrevented||e.repeat||startButton.disabled||!renderRecovery.hidden)return;
+    if(e.target.closest?.('input, textarea, select, [contenteditable]'))return;
+    const usesNativeEnter=e.target.closest?.('button, a[href], summary');
+    if(e.code==='KeyE'||(e.key==='Enter'&&!usesNativeEnter)){
+      e.preventDefault();
+      startButton.click();
+    }
+    return;
+  }
   if(e.code==='KeyE'&&!e.repeat){
     if(session?.interactionButton){e.preventDefault();session.interactionButton.click();}
     else if(playing&&!session){e.preventDefault();use();}
@@ -1043,10 +1065,10 @@ try{
   });
   updateNotebook();
   if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);
-  $('start').disabled=false;
+  startButton.disabled=false;
   $('practice-lock').disabled=false;
 }catch(e){
   console.error(e);
-  $('start').textContent='工坊載入失敗';
+  $('start-label').textContent='工坊載入失敗';
   $('boot-status').textContent='請重新整理，或使用支援 WebGL 的瀏覽器。';
 }

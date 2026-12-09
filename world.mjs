@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=clear-workbench';
+import { createBenches } from './bench.mjs?v=themed-tools';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -355,7 +355,7 @@ export function createWorld(canvas, markers, lessons, event) {
   clueAnchors.forEach(({node})=>node.classList.add('clue-marker'));
   let active=false, current=0, solved=[], found=[], gateUnlocked=false;
   let inspection=null, drag=null, reach=null, reachUntil=0;
-  let highlightedMeshes=[];
+  let highlightedMeshes=[], equipmentTags=[], tagLayoutKey;
   const outlineColor=B.Color3.FromHexString('#ffce83');
   function highlightPart(piece){
     for(const mesh of highlightedMeshes)mesh.renderOutline=false;
@@ -379,7 +379,45 @@ export function createWorld(canvas, markers, lessons, event) {
     lamps[6].fixture.setEnabled(index!==5);
     inspection=index;
     highlightPart(null);
-    if(index!==null)avatar.face(Math.PI);
+    for(const {node} of equipmentTags)node.remove();
+    equipmentTags=[];tagLayoutKey=undefined;
+    if(index===null)return;
+    avatar.face(Math.PI);
+    const bench=benches[index];
+    equipmentTags=bench.pieces.map(piece=>{
+      const node=makeMarker(piece.label);
+      node.classList.add('equipment-tag');
+      return {piece,node};
+    });
+  }
+  function positionEquipmentTags(view){
+    if(!equipmentTags.length)return;
+    const width=view.width,height=view.height,gap=5;
+    const layoutKey=drag?'dragging':[width,height,...equipmentTags.map(({piece})=>piece.root.position.asArray().join(','))].join('/');
+    if(layoutKey===tagLayoutKey)return;
+    tagLayoutKey=layoutKey;
+    for(const {node} of equipmentTags)node.hidden=Boolean(drag);
+    if(drag)return;
+    const {x}=stations[inspection];
+    const edgeY=Math.max(project(vec(x-1.19,1.05,-1.35)).y,project(vec(x+1.19,1.05,-1.35)).y);
+    // Keep the entire label below the projected front edge of the tabletop.
+    const top=Math.ceil(edgeY)+5;
+    const tags=equipmentTags.map(({piece,node})=>({node,point:project(piecePoint(piece))}));
+    const rowEnds=[gap,gap];
+    tags.sort((a,b)=>a.point.x-b.point.x);
+    for(const {node,point} of tags){
+      const {offsetWidth:w,offsetHeight:h}=node;
+      const preferred=clamp(Math.round(point.x-w/2),gap,Math.max(gap,width-w-gap));
+      node.hidden=true;
+      for(let row=0;row<rowEnds.length;row++){
+        const left=Math.max(rowEnds[row],preferred), y=top+row*(h+gap);
+        if(left+w+gap>width||y+h+gap>height)continue;
+        node.style.transform=`translate(${left}px,${y}px)`;
+        node.hidden=false;
+        rowEnds[row]=left+w+gap;
+        break;
+      }
+    }
   }
   function workData(){return inspection===null?null:benches[inspection];}
   function screenPoint(clientX,clientY){
@@ -547,7 +585,8 @@ export function createWorld(canvas, markers, lessons, event) {
       if(observation===true)event.mechanism(inspection,false);
       else if(observation)event.transmission(inspection,observation==='arrived');
       const target=reach&&(drag||performance.now()<reachUntil)?reach:null;
-      const px=target?clamp(target.x+.20,x-1.13,x+1.22):x+.96;
+      const standingX=inspection===3?x+1.42:x+.96;
+      const px=target?clamp(target.x+.20,x-1.13,x+1.22):standingX;
       const pz=target?(inspection===5?-1.06:-1.20):-.97;
       const dx=px-player.x,dz=pz-player.z;
       const step=Math.min(1,dt*(target?8:3.5)/Math.max(.005,Math.hypot(dx,dz)));
@@ -570,6 +609,7 @@ export function createWorld(canvas, markers, lessons, event) {
     updateView(dt);
     scene.render();
     const view=new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight);
+    positionEquipmentTags(view);
     [...anchors,...clueAnchors].forEach(({point,node},i)=>{
       const depth=(point.x-camera.position.x)*Math.sin(yaw)+(point.z-camera.position.z)*Math.cos(yaw);
       const room=i<anchors.length?i+1:i-anchors.length+1;
