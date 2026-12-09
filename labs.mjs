@@ -1,4 +1,4 @@
-import { curriculum } from './curriculum.mjs?v=story-missions';
+import { curriculum } from './curriculum.mjs?v=animal-evidence';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
 export const soundSpeeds={air:343,water:1480,wood:3800};
@@ -152,6 +152,41 @@ function grid(ctx){
   rect(ctx,0,0,W,H,'#101c25');
   for(let x=22;x<W;x+=30)for(let y=16;y<H;y+=22)dot(ctx,x,y,1,'#3b515d');
 }
+function ellipse(ctx,x,y,rx,ry,color,angle=0){
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawAnimalMotion(ctx,mode,phase){
+  const motion=(1+Math.sin(phase*Math.PI*8))/2;
+  const active='#8be6d1', body='#536d72', wing='#718c91';
+  if(mode==='cricket'||mode==='cicada'){
+    const cricket=mode==='cricket';
+    ellipse(ctx,459,100,27,cricket?44:40+motion*9,cricket?body:active);
+    ellipse(ctx,459,48,20,17,body);
+    for(const side of [-1,1]){
+      line(ctx,[[459+side*11,36],[459+side*28,25],[459+side*42,26]],wing,3);
+      ellipse(ctx,459+side*(cricket?9+motion*6:24),cricket?90+side*(motion*9-4):81,
+        cricket?12:14,cricket?37:31,cricket?active:wing,side*(cricket?.13*motion:.28));
+    }
+  }else if(mode==='frog'){
+    ellipse(ctx,459,102,48,35,body);
+    for(const side of [-1,1]){
+      ellipse(ctx,459+side*26,61,13,13,wing);
+      dot(ctx,459+side*26,61,4,'#15232c');
+    }
+    ellipse(ctx,459,110,14+motion*12,12+motion*9,active);
+  }else{
+    ellipse(ctx,456,105,38,28,body,-.3);
+    ellipse(ctx,487,71,25,22,wing);
+    dot(ctx,495,65,4,'#15232c');
+    line(ctx,[[503,76],[530,68]],active,5);
+    line(ctx,[[503,76],[529,79+motion*13]],active,5);
+  }
+}
+
 export function drawLab(ctx,config,width=W,height=H,phase=0){
   ctx.save();
   ctx.scale(width/W,height/H);
@@ -211,9 +246,9 @@ function drawChoice(ctx,{kind,mode,option,seen,transmission},phase){
     }
     text(ctx,`${option.images} 個`,314,139,cyan,26);
   }else if(kind==='animal'){
-    const action={cricket:'摩擦翅膀 · 吸引同伴',cicada:'用腹部的發音構造鳴叫',frog:'鳴叫 · 吸引同伴',bird:'雄鳥的鳴唱'}[mode];
-    text(ctx,action,22,94,ink,29);
-    for(let i=0;i<4;i++)dot(ctx,35+i*36+phase*14,132,5,cyan);
+    text(ctx,'發聲動作示意',22,92,ink,29);
+    text(ctx,'看看哪個部位在動',22,130,dim,23);
+    drawAnimalMotion(ctx,mode,phase);
   }else{
     const signals={alarm:'發聲 · 提醒注意',beacon:'亮燈 · 指示出口',garland:'亮燈 · 布置入口',music:'奏樂 · 供人欣賞'};
     text(ctx,signals[mode],22,102,ink,33);

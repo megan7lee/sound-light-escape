@@ -1,5 +1,5 @@
 import { createPropModels } from './props.mjs?v=themed-tools';
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=story-missions';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=animal-evidence';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -231,7 +231,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             if(phase>=1||(!Number.isFinite(duration)&&elapsed>=1))started=0;
             return arrived?'arrived':'transmitting';
           }
-          const animationDuration=choice.kind==='source'?2.6:1.75;
+          const animationDuration=choice.kind==='animal'?7:choice.kind==='source'?2.6:1.75;
           const running=elapsed<animationDuration;
           const phase=choice.kind==='source'?Math.min(.95,elapsed/animationDuration):elapsed%1.2/1.2;
           show(phase,running);

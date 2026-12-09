@@ -5,10 +5,10 @@ export const curriculum={
     well:'錄音臺',kind:'animal',answer:'cricket',
     conclusion:'動物能用聲音傳遞訊息。蟋蟀用兩片前翅互相摩擦發聲，可以吸引同伴。有些蟬也會用翅膀發聲，牠們是快速甩翅。',
     options:{
-      cricket:option('蟋蟀','雄蟋蟀摩擦翅膀發出鳴聲，吸引雌蟋蟀。'),
-      cicada:option('蟬','雄蟬常用腹部的發音構造鳴叫，吸引雌蟬。'),
-      frog:option('青蛙','雄蛙的鳴叫可以吸引同伴。'),
-      bird:option('大山雀','這段是雄性大山雀的鳴唱。鳥類可以用鳴唱傳遞訊息。')
+      cricket:option('蟋蟀','蟋蟀樣本已放入錄音臺。'),
+      cicada:option('蟬','蟬樣本已放入錄音臺。'),
+      frog:option('青蛙','青蛙樣本已放入錄音臺。'),
+      bird:option('大山雀','大山雀樣本已放入錄音臺。')
     }
   },
   3:{
