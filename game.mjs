@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=warning-bell';
+import { labs, drawLab } from './labs.mjs?v=phone-evidence';
 import { story } from './story.mjs?v=stone-evidence';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=warning-bell';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=phone-evidence';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 

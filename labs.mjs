@@ -1,4 +1,4 @@
-import { curriculum } from './curriculum.mjs?v=stone-evidence';
+import { curriculum } from './curriculum.mjs?v=phone-evidence';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
 export const soundSpeeds={air:343,water:1480,wood:3800};
@@ -231,7 +231,6 @@ function drawChoice(ctx,{kind,mode,option,seen,transmission},phase){
       for(let i=0;i<3;i++)dot(ctx,148+((phase+i/3)%1)*324,102,6,cyan);
       pulse(ctx,494,140,3,8,86,cyan);
     }
-    text(ctx,carries?'訊號抵達':'訊號很弱或未抵達',235,72,carries?cyan:dim,26);
   }else if(kind==='source'){
     const outsideLampOn=phase<.44;
     const lit=mode==='lamp'||outsideLampOn;
