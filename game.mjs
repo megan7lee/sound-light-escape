@@ -426,8 +426,9 @@ function updateBackgroundGain(){
   if(!backgroundGain)return;
   const gain=backgroundGain.gain, now=audio.currentTime;
   gain.cancelScheduledValues(now);
-  const level=backgroundDucked ? .025 : doorSound ? .055 : .10;
-  gain.setTargetAtTime(backgroundPlaying?level:0,now,level<.10 ? .035 : .14);
+  const level=backgroundDucked ? .010 : doorSound ? .065 : .10;
+  const fade=backgroundDucked ? .018 : doorSound ? .09 : .18;
+  gain.setTargetAtTime(backgroundPlaying?level:0,now,fade);
 }
 function duckBackground(duck){
   if(backgroundDucked===duck)return;
@@ -438,16 +439,19 @@ function playDoorSound(){
   const context=soundContext();
   if(!context)return;
   if(!doorBuffer){
-    const rate=context.sampleRate;
-    doorBuffer=context.createBuffer(1,Math.ceil(rate*.74),rate);
+    const rate=context.sampleRate, duration=1.02;
+    doorBuffer=context.createBuffer(1,Math.ceil(rate*duration),rate);
     const samples=doorBuffer.getChannelData(0);
-    let rumble=0;
+    const lowPass=1-Math.exp(-2*Math.PI*430/rate);
+    let friction=0, smoothFriction=0;
     for(let i=0;i<samples.length;i++){
       const t=i/rate, noise=Math.random()*2-1;
-      rumble+=(noise-rumble)*.11;
-      const latch=Math.sin(2*Math.PI*690*t)*.07*Math.exp(-55*t);
-      const slide=t>.055?rumble*.20*Math.sin(Math.PI*(t-.055)/.685):0;
-      samples[i]=Math.min(t/.003,1)*(latch+slide);
+      friction+=(noise-friction)*lowPass;
+      smoothFriction+=(friction-smoothFriction)*lowPass;
+      const ease=Math.max(0,Math.min(t/.17,(duration-t)/.31,1));
+      const rumble=.013*Math.sin(2*Math.PI*(94*t-9*t*t));
+      const slide=.12*smoothFriction*(.85+.15*Math.sin(2*Math.PI*5*t));
+      samples[i]=ease*ease*(rumble+slide);
     }
   }
   const source=context.createBufferSource();
@@ -462,7 +466,7 @@ function playDoorSound(){
   };
   doorSound=source;
   updateBackgroundGain();
-  source.start(context.currentTime+.12);
+  source.start(context.currentTime+.035);
 }
 function prepareFireworks(){
   const context=soundContext();
