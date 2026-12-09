@@ -64,7 +64,14 @@ const soundExamples={
     bird:recording('tit.ogg',7)
   },
   medium:{air:clip(birthdaySong,.34,.12),wood:clip(birthdaySong,.34,.12),water:clip(birthdaySong,.34,.12)},
-  signal:{alarm:{sequence:[[659,.14,.18,.07],[523,.14,.18,.09],[659,.14,.18,.04],[523,.14,.28,.04]]},music:clip(newYearSong,60/132,.12)},
+  signal:{
+    alarm:{waveform:'square',sequence:[
+      [960,.11,.14,.065],[730,.10,.18,.24],
+      [960,.11,.14,.065],[730,.10,.18,.24],
+      [960,.11,.14,.065],[730,.10,.18]
+    ]},
+    music:clip(newYearSong,60/132,.12)
+  },
   phone:{taut:[448,.12,.48],loose:[448,.025,.32],held:[448,.018,.28]}
 };
 function appliedLab(spec){

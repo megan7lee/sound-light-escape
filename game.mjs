@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=stone-evidence';
+import { labs, drawLab } from './labs.mjs?v=warning-bell';
 import { story } from './story.mjs?v=stone-evidence';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=stone-evidence';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=warning-bell';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -525,7 +525,7 @@ function playTone(tone,{feedback=false,experiment=false}={}){
     }
     const sequence=tone.sequence??[tone];
     const now=audio.currentTime,oscillator=audio.createOscillator(),gain=audio.createGain();
-    oscillator.type='triangle';
+    oscillator.type=tone.waveform??'triangle';
     let at=now;
     gain.gain.setValueAtTime(.0001,at);
     for(const [frequency,volume,length,gap=0] of sequence){
