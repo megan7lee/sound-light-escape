@@ -8,7 +8,7 @@
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=outdoor-fireworks">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=continuous-ambience"></script>
+  <script type="module" src="./game.mjs?v=continuous-timing"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -126,7 +126,7 @@
 
   <dialog id="assessment-dialog" aria-labelledby="assessment-title">
     <form id="assessment-form" class="compact">
-      <header class="assessment-head"><h2 id="assessment-title"></h2><p id="assessment-progress"></p></header>
+      <header class="assessment-head"><h2 id="assessment-title"></h2><p><span id="assessment-progress"></span> · 總用時 <time id="assessment-timer" datetime="PT0S">00:00</time></p></header>
       <fieldset id="assessment-question"></fieldset>
       <p id="assessment-status" role="status"></p>
       <div class="actions">

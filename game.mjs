@@ -8,7 +8,7 @@ import { assessments, assessmentScore } from './assessment.mjs';
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
 const roomTimer=$('room-timer'), timerLabel=$('room-timer-label'), timerValue=$('room-timer-value');
-const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value');
+const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value'), assessmentTimer=$('assessment-timer');
 const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
 const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form');
@@ -51,6 +51,7 @@ let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fir
 let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
+let draftCode='', draftStartedAt;
 try {
   const saved=JSON.parse(localStorage.getItem(keyName));
   if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
@@ -60,6 +61,9 @@ try {
     for(let index=0;index<labs.length;index++){
       const elapsed=saved.roomTimes?.[index];
       if(Number.isFinite(elapsed)&&elapsed>=0)state.roomTimes[index]=elapsed;
+    }
+    for(const key of ['gameStartedAt','gameEndedAt','roomStartedAt']){
+      if(Number.isFinite(saved[key])&&saved[key]>0)state[key]=saved[key];
     }
     if(saved.classRun&&validStudentCode(saved.classRun.studentCode)&&/^[\da-f-]{36}$/i.test(saved.classRun.runId)){
       state.classRun=saved.classRun;
@@ -85,31 +89,48 @@ function setTimerValue(node,elapsedMs){
 function storedTotal(){
   return Object.values(state.roomTimes).reduce((sum,value)=>sum+value,0);
 }
-function renderRoomTime(now=performance.now()){
-  const clock=session?.clock;
-  let total=storedTotal();
-  if(clock){
-    const elapsed=clock.elapsedMs+(clock.startedAt===null?0:now-clock.startedAt);
+function totalElapsed(now=Date.now()){
+  const start=state.gameStartedAt??draftStartedAt;
+  return start===undefined?storedTotal():Math.max(storedTotal(),(state.gameEndedAt??now)-start);
+}
+function startGameClock(now=Date.now()){
+  if(state.gameStartedAt!==undefined||(state.escaped&&!assessmentPending('post')))return;
+  state.gameStartedAt=draftStartedAt??now-storedTotal();
+  persist();
+}
+function finishGameClock(){
+  if(state.gameStartedAt!==undefined&&state.gameEndedAt===undefined)state.gameEndedAt=Date.now();
+}
+function startRoomClock(index){
+  if(index!==state.done||index>=labs.length||state.roomStartedAt!==undefined)return;
+  state.roomStartedAt=Date.now();
+  persist();
+}
+function roomElapsed(index,now=Date.now()){
+  const attempt=state.classRun?.attempt;
+  const previous=state.roomTimes[index]??(attempt?.room===index?attempt.elapsedMs:0)??0;
+  const active=index===state.done&&state.roomStartedAt!==undefined;
+  return previous+(active?Math.max(0,now-state.roomStartedAt):0);
+}
+function renderRoomTime(){
+  const now=Date.now();
+  let elapsed=session?.finishedRoomMs;
+  if(elapsed===undefined){
+    if(session?.reviewStartedAt!==undefined)elapsed=now-session.reviewStartedAt;
+    else if(state.roomStartedAt!==undefined)elapsed=roomElapsed(state.done,now);
+  }
+  roomTimer.hidden=elapsed===undefined;
+  if(elapsed!==undefined){
+    const finished=session?.finishedRoomMs!==undefined;
+    timerLabel.textContent=finished?'解謎用時':'本關用時';
+    roomTimer.classList.toggle('done',finished);
     setTimerValue(timerValue,elapsed);
-    if(!clock.review)total+=elapsed-(state.roomTimes[session.index]??0);
   }
+  const total=totalElapsed(now);
+  gameTimers.hidden=!(playing||draftStartedAt!==undefined||state.gameStartedAt!==undefined);
   setTimerValue(totalTimerValue,total);
+  setTimerValue(assessmentTimer,total);
 }
-function checkpointRoom(pause=document.hidden){
-  const clock=session?.clock;
-  if(!clock||session.complete)return;
-  const now=performance.now();
-  if(clock.startedAt!==null)clock.elapsedMs+=now-clock.startedAt;
-  clock.startedAt=pause?null:now;
-  if(!clock.review){
-    state.roomTimes[session.index]=clock.elapsedMs;
-    persist();
-  }
-  renderRoomTime(now);
-}
-document.addEventListener('visibilitychange',()=>checkpointRoom());
-window.addEventListener('pagehide',()=>checkpointRoom(true));
-window.addEventListener('pageshow',()=>checkpointRoom());
 function element(tag,text,className){
   const node=document.createElement(tag);
   if(text)node.textContent=text;
@@ -174,8 +195,11 @@ function atTarget(position){
 function onPosition(position){
   if(state.exitUnlocked&&(!state.escaped||replayingExit)&&reachedExit(position)){
     replayingExit=false;
-    state.escaped=true;persist();updateNotebook();
-    if(assessmentPending('post'))showAssessment('post');
+    state.escaped=true;
+    const postPending=assessmentPending('post');
+    if(!postPending)finishGameClock();
+    persist();updateNotebook();
+    if(postPending)showAssessment('post');
     else celebrateEscape();
     return;
   }
@@ -188,6 +212,7 @@ function onPosition(position){
   const target=state.done<10?labs[state.done].name:'出口';
   const next=state.done<10?stations[state.done]:exitPoint;
   const room=roomAt(position.x);
+  if(playing&&room===state.done+1)startRoomClock(room-1);
   const arrival=$('arrival-note');
   const journey=room>0&&room<=10?story[room-1].arrival:
     room===11?(state.exitUnlocked?'升降門已開啟。沿著石坡往上走，就能回到戶外。':'從最後一間帶來的四位數字，就是升降門的密碼。'):'';
@@ -293,7 +318,7 @@ function showExpression(next){
   renderExpression(next);
 }
 window.setInterval(()=>{
-  if(session?.clock?.startedAt!=null)renderRoomTime();
+  if(!document.hidden)renderRoomTime();
   if(!playing||!world||document.hidden||resetDialog.open||!$('digit-overlay').hidden
     ||(session&&(session.index===null||session.complete)))return;
   if(!idleThinking&&!draggingPart&&!portraitPointer&&performance.now()-lastActive>10000){
@@ -333,10 +358,9 @@ function openActivity(title,tag,index=null){
 }
 function closeActivity(){
   if(!session)return;
-  checkpointRoom(true);
   if(draggingPart)world.endPart(0,0,true);
   session=null;draggingPart=false;
-  roomTimer.hidden=true;
+  renderRoomTime();
   activity.hidden=true;
   equipmentRail.hidden=true;
   equipmentRail.replaceChildren();
@@ -588,14 +612,8 @@ function showLab(index){
   const lab=labs[index], episode=story[index], review=index<state.done;
   openActivity(lab.name,`${String(index+1).padStart(2,'0')} · ${episode.title}${review?' · 複習':''}`,index);
   const run=recordsEnabled&&!review?state.classRun:null;
-  const legacyTime=run?.attempt?.room===index?run.attempt.elapsedMs:0;
-  session.clock={
-    elapsedMs:review?0:state.roomTimes[index]??legacyTime??0,
-    startedAt:document.hidden?null:performance.now(),review
-  };
-  timerLabel.textContent='本關用時';
-  roomTimer.classList.remove('done');
-  roomTimer.hidden=false;
+  if(review)session.reviewStartedAt=Date.now();
+  else startRoomClock(index);
   renderRoomTime();
   if(run&&run.attempt?.room!==index){
     run.attempt={room:index,checks:0,hints:0,firstCorrect:null};
@@ -647,7 +665,7 @@ function showLab(index){
   }
   session.onAudioError=()=>notify('這段錄音載入失敗，請再試一次。','bad');
   const hint=button('給我一點提示',()=>{
-    if(run){run.attempt.hints++;checkpointRoom();}
+    if(run){run.attempt.hints++;persist();}
     showExpression('thinking');
     const mirrorHint=mirrorPhase==='predict'?'先找出光源和光打到鏡面的位置。'
       :mirrorPhase==='explain'?'回想轉鏡面前後，光源、鏡面和牆上感應點，哪一個被你轉動了？'
@@ -661,7 +679,7 @@ function showLab(index){
         run.attempt.checks++;
         run.attempt.firstCorrect??=mirrorSelection===0;
       }
-      checkpointRoom();
+      if(run)persist();
       mirrorPhase='observe';
       session.mechanismLocked=false;
       mirrorChoices.hidden=true;
@@ -674,7 +692,7 @@ function showLab(index){
     }
     if(mirrorPhase==='observe'){
       if(run)run.attempt.checks++;
-      checkpointRoom();
+      if(run)persist();
       if(!lab.result.test(bench.data)){
         notify('感應點還沒亮。請繼續轉動鏡面，追蹤藍色光線落在牆上的位置。','bad');
         return;
@@ -703,8 +721,7 @@ function showLab(index){
       run.attempt.checks++;
       run.attempt.firstCorrect??=correct;
     }
-    const complete=correct&&(!task||taskIndex===lab.tasks.length-1);
-    checkpointRoom(complete||document.hidden);
+    if(run)persist();
     if(!correct){
       showExpression('puzzled');
       notify(mirrorPhase==='explain'?'再比對黃線和藍線。哪一段會隨鏡面轉動而改變方向？':'機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
@@ -721,14 +738,18 @@ function showLab(index){
       notify(previous+' 可以試下一段了。','good');
       return;
     }
+    const clearedAt=Date.now();
+    session.finishedRoomMs=review?Math.max(0,clearedAt-session.reviewStartedAt):roomElapsed(index,clearedAt);
     if(!review&&index===state.done){
+      state.roomTimes[index]=session.finishedRoomMs;
+      delete state.roomStartedAt;
       if(run){
         const {checks,hints,firstCorrect}=run.attempt;
         submitRecord({
           id:`${run.runId}:${index+1}`,runId:run.runId,studentCode:run.studentCode,
           room:index+1,roomName:lab.name,cleared:true,firstCorrect,checks,hints,
-          seconds:Math.floor(session.clock.elapsedMs/1000),
-          totalSeconds:Math.floor(storedTotal()/1000)
+          seconds:Math.floor(session.finishedRoomMs/1000),
+          totalSeconds:Math.floor(totalElapsed(clearedAt)/1000)
         });
         delete run.attempt;
       }
@@ -740,8 +761,7 @@ function showLab(index){
     session.canWalkAway=true;
     if(mirrorLab)stageProgress.textContent='已完成 3／3 步';
     if(lab.tasks)stageProgress.textContent=`已完成 ${lab.tasks.length}／${lab.tasks.length} 段`;
-    timerLabel.textContent='解謎用時';
-    roomTimer.classList.add('done');
+    renderRoomTime();
     showExpression('happy');
     const clue=digits.find(([slot])=>slot===index);
     notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
@@ -855,8 +875,9 @@ function showReport(retried=false){
   session.canWalkAway=true;
   showExpression('happy');
   board.append(element('div','10 / 10','report-count'),element('p','琥珀拼起四塊銅片的數字，成功打開升降門，帶著整本觀察紀錄回到地面。'));
-  if(Object.keys(state.roomTimes).length){
-    board.append(element('p','總解謎用時 '+formatTime(Math.floor(storedTotal()/1000)),'report-time'));
+  if(state.gameStartedAt!==undefined||Object.keys(state.roomTimes).length){
+    const label=state.gameStartedAt!==undefined?'總用時 ':'總解謎用時 ';
+    board.append(element('p',label+formatTime(Math.floor(totalElapsed()/1000)),'report-time'));
   }
   if(state.assessments?.post?.submitted){
     const pre=assessmentScore('pre',state.assessments.pre.answers);
@@ -1051,7 +1072,10 @@ assessmentForm.onsubmit=e=>{
   }
   const {runId,studentCode}=state.classRun;
   submitRecord({type:'assessment',id:`${runId}:${phase}`,runId,studentCode,phase,answers:quiz.answers.slice()});
-  quiz.submitted=true;persist();updateNotebook();
+  quiz.submitted=true;
+  if(phase==='post')finishGameClock();
+  persist();updateNotebook();
+  renderRoomTime();
   assessmentPhase=null;assessmentDialog.close();
   if(phase==='pre')enterGame();
   else celebrateEscape();
@@ -1066,6 +1090,12 @@ studentCode.readOnly=Boolean(state.classRun);
 studentCode.addEventListener('input',()=>{
   studentCode.value=studentCode.value.normalize('NFKC').replace(/[^0-9]/g,'');
   studentCode.setCustomValidity('');
+  const validCode=studentCode.validity.valid?studentCode.value:'';
+  if(validCode!==draftCode){
+    draftCode=validCode;
+    draftStartedAt=draftCode?Date.now():undefined;
+    renderRoomTime();
+  }
 });
 studentCode.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
@@ -1083,6 +1113,7 @@ startButton.onclick=()=>{
     state.classRun={studentCode:entered,runId:crypto.randomUUID()};
     studentCode.value=entered;studentCode.readOnly=true;
   }
+  startGameClock();
   startBackground();
   if(freshAssessmentRun()&&!state.assessments)state.assessments={};
   if(assessmentPending('pre'))showAssessment('pre');
@@ -1093,7 +1124,7 @@ function enterGame(){
   if(state.escaped)world.resumeOutside();
   else world.resume(state.done);
   playing=true;intro.hidden=true;
-  gameTimers.hidden=false;renderRoomTime();
+  renderRoomTime();
   showExpression('focused');
   setMotion();onPosition(world.position);cameraCanvas.focus();
   if(state.escaped){
@@ -1131,11 +1162,12 @@ $('confirm-reset').onclick=()=>{
   doorSound?.stop();
   replayingExit=false;
   clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
+  draftCode='';draftStartedAt=undefined;
   studentCode.readOnly=false;
   studentCode.value='';
   studentCode.setCustomValidity('');
   playing=false;intro.hidden=false;$('student-records').hidden=false;setMotion();
-  gameTimers.hidden=!playing;renderRoomTime();
+  renderRoomTime();
   persist();world?.reset();
   updateNotebook();resetDialog.close();
   if(world)onPosition(world.position);
