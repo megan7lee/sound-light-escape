@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=poe-evidence';
+import { labs, drawLab } from './labs.mjs?v=medium-wave';
 import { story } from './story.mjs?v=clear-workbench';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=poe-evidence';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=medium-wave';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 

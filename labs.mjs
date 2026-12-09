@@ -230,18 +230,30 @@ function drawMedium(ctx,mode,seen,transmission=0){
   const speed=soundSpeeds[mode];
   text(ctx,'同距離・慢動作',22,36,dim,23);
   text(ctx,speed?`${label} 約 ${speed.toLocaleString('zh-TW')} 公尺／秒`:label,250,37,color,25);
+  const source=126,receiver=486,center=80;
   text(ctx,'發聲端',20,89,ink,26);
   text(ctx,'聆聽端',500,89,ink,26);
   if(speed){
-    const end=136+338*transmission;
-    line(ctx,[[126,80],[486,80]],dim,3);
-    line(ctx,[[126,80],[end,80]],color,4);
-    dot(ctx,end,80,7,color);
+    line(ctx,[[source,center],[receiver,center]],dim,2);
+    const front=source+(receiver-source)*transmission;
+    const tail=front-102;
+    const packet=[];
+    for(let x=Math.max(source,tail);x<front;x+=2){
+      const offset=(front-x)/102;
+      const amplitude=15*Math.sin(offset*Math.PI);
+      packet.push([x,center+Math.sin(offset*6*Math.PI)*amplitude]);
+    }
+    packet.push([front,center]);
+    if(packet.length>1)line(ctx,packet,color,4);
+    dot(ctx,front,center,transmission>=1?8:6,color);
     if(transmission>=1)text(ctx,'抵達',506,119,color,21);
   }else if(mode==='vacuum'){
-    line(ctx,[[126,80],[266,80]],color,3);
-    line(ctx,[[354,80],[486,80]],color,3);
+    line(ctx,[[source,center],[266,center]],color,2);
+    line(ctx,[[354,center],[receiver,center]],color,2);
     text(ctx,'×',297,91,color,30);
+    text(ctx,'聲源仍振動',20,118,dim,20);
+    text(ctx,'未抵達',500,118,dim,20);
+    pulse(ctx,141,80,3,9,64,'#ffd887');
   }
   if(!mode)text(ctx,'放入一個樣本',208,120,dim,27);
   routes.forEach(([id,name],i)=>{

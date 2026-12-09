@@ -1,5 +1,5 @@
 import { createPropModels } from './props.mjs?v=themed-tools';
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=poe-evidence';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=medium-wave';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -214,11 +214,11 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
           lampIndicator.material=data.mode?green:standby;
           started=animate?performance.now()/1000:0;
           lastDraw=0;
-          if(medium)data.transmission=animate?0:data.transmission??0;
+          if(medium)data.transmission=0;
           show(medium?data.transmission:0,animate);
         };
         idle=now=>{
-          if(!started||now-lastDraw<.07)return false;
+          if(!started||now-lastDraw<(medium?.032:.07))return false;
           lastDraw=now;
           const elapsed=now-started;
           if(medium){
