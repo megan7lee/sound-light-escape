@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=outdoor-fireworks">
+  <link rel="stylesheet" href="./style.css?v=room-review">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=fireworks-only"></script>
+  <script type="module" src="./game.mjs?v=room-review"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -107,7 +107,7 @@
     <section class="bench-controls" id="bench-controls" aria-labelledby="activity-title" hidden>
         <div class="bench-head">
           <div><p id="activity-tag" class="eyebrow"></p><h2 id="activity-title"></h2></div>
-          <button id="close-activity" type="button">離開操作 <kbd>Esc</kbd></button>
+          <button id="close-activity" type="button"><span id="close-activity-label">離開操作</span> <kbd>Esc</kbd></button>
         </div>
         <div id="activity-body"></div>
     </section>

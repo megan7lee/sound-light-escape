@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=medium-wave';
 import { story } from './story.mjs?v=clear-workbench';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=medium-wave';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=room-review';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -166,9 +166,17 @@ function updateNotebook(){
     for(const [index,lab] of labs.entries()){
       if(lab.group!==group)continue;
       const row=element('li');
-      row.dataset.done=String(index<state.done);
+      const cleared=index<state.done;
+      row.dataset.done=String(cleared);
       if(index===state.done)row.setAttribute('aria-current','true');
-      row.append(element('span',String(index+1).padStart(2,'0')),element('span',lab.name),element('small',index<state.done?'✓':index===state.done?'下一站':''));
+      const number=element('span',String(index+1).padStart(2,'0'));
+      const name=element('span',lab.name);
+      if(cleared&&!(state.escaped&&assessmentPending('post'))){
+        const review=button('',()=>reviewRoom(index),'room-review-button');
+        review.setAttribute('aria-label',`複習第 ${index+1} 關 ${lab.name}`);
+        review.append(number,name,element('small','複習'));
+        row.append(review);
+      }else row.append(number,name,element('small',cleared?'✓':index===state.done?'下一站':''));
       list.append(row);
     }
     section.append(element('h3',group),list);return section;
@@ -357,6 +365,7 @@ function openActivity(title,tag,index=null){
   clearMoves();
   if(document.pointerLockElement)document.exitPointerLock();
   session={index,complete:false};
+  $('close-activity-label').textContent='離開操作';
   $('activity-title').textContent=title;
   $('activity-tag').textContent=tag;
   board.replaceChildren();
@@ -385,7 +394,7 @@ function closeActivity(){
   if(playing)cameraCanvas.focus();
 }
 resetDialog.addEventListener('close',setMotion);
-$('close-activity').onclick=closeActivity;
+$('close-activity').onclick=leaveActivity;
 
 function stopTone(){
   playbackRevision++;
@@ -622,6 +631,35 @@ function readClue(index){
   actions.firstChild.focus();
 }
 
+function reviewRoom(index,fromReport=false){
+  if(!world||index>=state.done||assessmentDialog.open||resetDialog.open||!renderRecovery.hidden||fireworksActive)return;
+  if(session)closeActivity();
+  replayingExit=false;
+  if(!playing){
+    startGameClock();
+    startBackground();
+    playing=true;
+    intro.hidden=true;
+    $('student-records').hidden=true;
+  }
+  world.visitRoom(index);
+  onPosition(world.position);
+  showLab(index);
+  session.fromReport=fromReport;
+  $('close-activity-label').textContent=fromReport?'返回成果':'離開操作';
+  $('close-activity').focus({preventScroll:true});
+}
+function leaveActivity(){
+  const fromReport=session?.fromReport;
+  closeActivity();
+  if(fromReport){
+    world.resumeOutside();
+    onPosition(world.position);
+    showReport();
+    $('review-level').focus({preventScroll:true});
+  }
+}
+
 function showLab(index){
   const lab=labs[index], episode=story[index], review=index<state.done;
   openActivity(lab.name,`${String(index+1).padStart(2,'0')} · ${episode.title}${review?' · 複習':''}`,index);
@@ -782,8 +820,8 @@ function showLab(index){
     storyNext.textContent=episode.clear+' 按 E 回到走動模式，也可以直接按方向鍵或 WASD。';
     storyNext.hidden=false;
     keyboard.hidden=true;
-    const departure=review?'走出這間密室':index===9?'走向升降井':'走向下一間';
-    actions.replaceChildren(interactionButton(departure,closeActivity,'primary'));
+    const departure=session.fromReport?'返回成果':review?'走出這間密室':index===9?'走向升降井':'走向下一間';
+    actions.replaceChildren(interactionButton(departure,leaveActivity,'primary'));
     actions.firstChild.focus();
     if(clue&&!review)showDigit(clue[0],clue[1]);
   },'primary');
@@ -915,7 +953,20 @@ function showReport(retried=false){
   },'primary'),button('重玩十關',()=>{
     closeActivity();resetDialog.showModal();setMotion();
   }),button('再試四格密碼鎖',()=>showExit(true)));
-  board.append(feedback,actions);
+  const reviewPicker=element('div',null,'report-review');
+  const reviewLabel=element('label','複習已破關關卡');
+  reviewLabel.htmlFor='review-level';
+  const select=element('select');
+  select.id='review-level';
+  select.append(new Option('選擇關卡…',''));
+  labs.slice(0,state.done).forEach((lab,index)=>{
+    select.append(new Option(`${String(index+1).padStart(2,'0')}  ${lab.name}`,String(index)));
+  });
+  select.addEventListener('change',()=>{
+    if(select.value!=='')reviewRoom(Number(select.value),true);
+  });
+  reviewPicker.append(reviewLabel,select);
+  board.append(feedback,actions,reviewPicker);
 }
 const exitInput=$('exit-code'), exitFeedback=$('exit-feedback');
 const codeCells=Array.from($('code-cells').children);
@@ -1197,7 +1248,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     if(!$('digit-overlay').hidden)closeDigit();
     else if(session.exit)leaveExit();
-    else closeActivity();
+    else leaveActivity();
     return;
   }
   if(resetDialog.open||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;

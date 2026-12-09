@@ -291,3 +291,15 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
   .notebook .practice-lock{grid-row:5 / span 2}
 }
 .listening-song{font-size:.84rem;color:#f1d6a4;margin:.28rem 0}
+
+.notes .room-review-button{
+  display:flex;align-items:center;gap:.5rem;width:100%;min-height:0;padding:.18rem .32rem;
+  line-height:1.35;text-align:left;color:inherit;background:transparent;border-color:transparent;
+}
+.notes .room-review-button:hover,.notes .room-review-button:focus-visible{background:#263e39;border-color:#658779}
+.report-review{display:grid;gap:.25rem;margin-top:.65rem;font-size:.83rem;color:var(--mint)}
+.report-review select{
+  min-width:0;width:100%;min-height:34px;font:inherit;color:var(--paper);background:#3e2d2f;
+  border:1px solid #876a59;border-radius:7px;padding:.2rem .45rem
+}
+.report-review select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}

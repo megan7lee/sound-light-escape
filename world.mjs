@@ -662,6 +662,10 @@ export function createWorld(canvas, markers, lessons, event) {
     resume(index){
       if(index>0)setSpawn(roomGates[index-1]+.65,-.26);
     },
+    visitRoom(index){
+      const {x,z}=stations[index];
+      setSpawn(x,z);
+    },
     resumeOutside(){
       setSpawn(passage.finishX,passage.z);
     }
