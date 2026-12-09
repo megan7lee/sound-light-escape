@@ -47,8 +47,8 @@ const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
-let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, celebrating=false;
-let backgroundTrack, backgroundGain, backgroundPause, backgroundPlaying=false, doorBuffer;
+let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer;
+let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 try {
@@ -223,7 +223,6 @@ function onPosition(position){
 
 function stopFireworks(){
   fireworksRevision++;
-  celebrating=false;
   clearTimeout(fireworksTimer);
   fireworksSound?.stop();
   fireworksSound=null;
@@ -232,7 +231,6 @@ function stopFireworks(){
 async function celebrateEscape(){
   stopFireworks();
   const revision=fireworksRevision;
-  celebrating=true;
   clearMoves();
   showExpression('happy');
   setMotion();
@@ -313,10 +311,12 @@ function clearMoves(){
 function setMotion(){
   const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open&&renderRecovery.hidden;
   world?.active(open);
-  setBackgroundPlaying(open&&!celebrating);
 }
-document.addEventListener('visibilitychange',setMotion);
-window.addEventListener('pageshow',setMotion);
+function resumeBackground(){
+  setBackgroundPlaying(backgroundStarted&&!document.hidden);
+}
+document.addEventListener('visibilitychange',resumeBackground);
+window.addEventListener('pageshow',resumeBackground);
 window.addEventListener('pagehide',()=>setBackgroundPlaying(false));
 function openActivity(title,tag,index=null){
   clearMoves();
@@ -355,6 +355,7 @@ $('close-activity').onclick=closeActivity;
 
 function stopTone(){
   playbackRevision++;
+  duckBackground(false);
   if(!playingTone)return;
   const oscillator=playingTone;
   playingTone=undefined;
@@ -372,10 +373,8 @@ function soundContext(){
   }
   return audio;
 }
-function setBackgroundPlaying(exploring){
-  const shouldPlay=exploring&&!document.hidden;
+function setBackgroundPlaying(shouldPlay){
   if(shouldPlay===backgroundPlaying)return;
-  clearTimeout(backgroundPause);
   if(shouldPlay){
     const context=soundContext();
     if(!context)return;
@@ -386,18 +385,30 @@ function setBackgroundPlaying(exploring){
       backgroundGain.gain.value=0;
       context.createMediaElementSource(backgroundTrack).connect(backgroundGain).connect(masterGain);
     }
-    backgroundTrack.play().catch(()=>{});
+    backgroundTrack.play().catch(()=>{
+      if(backgroundTrack.paused)backgroundPlaying=false;
+    });
+  }else{
+    backgroundTrack.pause();
   }
   backgroundPlaying=shouldPlay;
-  const gain=backgroundGain.gain;
-  gain.cancelScheduledValues(audio.currentTime);
-  if(document.hidden){
-    gain.setValueAtTime(0,audio.currentTime);
-    backgroundTrack.pause();
-    return;
-  }
-  gain.setTargetAtTime(shouldPlay?.10:0,audio.currentTime,shouldPlay?.15:.032);
-  if(!shouldPlay)backgroundPause=setTimeout(()=>backgroundTrack.pause(),220);
+  updateBackgroundGain();
+}
+function startBackground(){
+  backgroundStarted=true;
+  resumeBackground();
+}
+function updateBackgroundGain(){
+  if(!backgroundGain)return;
+  const gain=backgroundGain.gain, now=audio.currentTime;
+  gain.cancelScheduledValues(now);
+  const level=backgroundDucked ? .025 : doorSound ? .055 : .10;
+  gain.setTargetAtTime(backgroundPlaying?level:0,now,level<.10 ? .035 : .14);
+}
+function duckBackground(duck){
+  if(backgroundDucked===duck)return;
+  backgroundDucked=duck;
+  updateBackgroundGain();
 }
 function playDoorSound(){
   const context=soundContext();
@@ -418,7 +429,15 @@ function playDoorSound(){
   const source=context.createBufferSource();
   source.buffer=doorBuffer;
   source.connect(masterGain);
-  source.onended=()=>source.disconnect();
+  source.onended=()=>{
+    if(doorSound===source){
+      doorSound=null;
+      updateBackgroundGain();
+    }
+    source.disconnect();
+  };
+  doorSound=source;
+  updateBackgroundGain();
   source.start(context.currentTime+.12);
 }
 function prepareFireworks(){
@@ -445,13 +464,13 @@ function playFireworks(buffer){
   source.start();
   fireworksSound=source;
 }
-function playTone(tone,feedback=false){
+function playTone(tone,{feedback=false,experiment=false}={}){
   stopTone();
   if(!tone)return;
   try {
     if(!soundContext())return;
     if(tone.recording){
-      playRecording(tone,playbackRevision);
+      playRecording(tone,playbackRevision,experiment);
       return;
     }
     const sequence=tone.sequence??[tone];
@@ -472,15 +491,16 @@ function playTone(tone,feedback=false){
     oscillator.start(now);
     if(at>now)oscillator.stop(at+.012);
     if(!feedback)playingTone=oscillator;
+    if(experiment)duckBackground(true);
     oscillator.addEventListener('ended',()=>{
       const current=playingTone===oscillator;
-      if(current)playingTone=undefined;
+      if(current){playingTone=undefined;duckBackground(false);}
       oscillator.disconnect();gain.disconnect();
-      if(current&&tone.loop)playTone(tone);
+      if(current&&tone.loop)playTone(tone,{experiment});
     });
   } catch {}
 }
-async function playRecording(tone,revision){
+async function playRecording(tone,revision,experiment){
   const file=tone.recording;
   let buffer=recordingBuffers.get(file);
   if(!buffer){
@@ -502,8 +522,9 @@ async function playRecording(tone,revision){
     source.connect(gain).connect(masterGain);
     source.start(0,0,Math.min(decoded.duration,tone.seconds));
     playingTone=source;
+    if(experiment)duckBackground(true);
     source.addEventListener('ended',()=>{
-      if(playingTone===source)playingTone=undefined;
+      if(playingTone===source){playingTone=undefined;duckBackground(false);}
       source.disconnect();
       gain.disconnect();
     });
@@ -689,7 +710,7 @@ function showLab(index){
       notify(mirrorPhase==='explain'?'再比對黃線和藍線。哪一段會隨鏡面轉動而改變方向？':'機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
       return;
     }
-    playTone(correctChime,true);
+    playTone(correctChime,{feedback:true});
     if(task&&taskIndex<lab.tasks.length-1){
       const previous=lab.feedback(bench.data);
       taskIndex++;
@@ -751,12 +772,12 @@ function showLab(index){
     notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再按 E 檢查。':lab.feedback(bench.data));
     if(sound){
       if(lab.choice?.kind==='medium')stopTone();
-      else playTone(lab.audio?.[bench.data.mode]);
+      else playTone(lab.audio?.[bench.data.mode],{experiment:true});
     }
   };
   session.observeTransmission=arrived=>{
     updateGraph();
-    if(arrived)playTone(lab.audio?.[bench.data.mode]);
+    if(arrived)playTone(lab.audio?.[bench.data.mode],{experiment:true});
   };
   actions.append(hint,check);
   const narrative=element('details',null,'clue-note');
@@ -909,6 +930,7 @@ $('exit-form').addEventListener('submit',e=>{
 });
 function showExit(practice=false){
   if(!world)return;
+  if(practice)startBackground();
   if(practice&&state.escaped&&!playing){
     world.resume(state.done);
     playing=true;intro.hidden=true;
@@ -1061,6 +1083,7 @@ startButton.onclick=()=>{
     state.classRun={studentCode:entered,runId:crypto.randomUUID()};
     studentCode.value=entered;studentCode.readOnly=true;
   }
+  startBackground();
   if(freshAssessmentRun()&&!state.assessments)state.assessments={};
   if(assessmentPending('pre'))showAssessment('pre');
   else enterGame();
@@ -1105,6 +1128,7 @@ resetDialog.addEventListener('keydown',event=>{
 });
 $('confirm-reset').onclick=()=>{
   stopFireworks();
+  doorSound?.stop();
   replayingExit=false;
   clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
   studentCode.readOnly=false;
