@@ -1,5 +1,5 @@
 import { createPropModels } from './props.mjs?v=themed-tools';
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=phone-evidence';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=gem-count';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={

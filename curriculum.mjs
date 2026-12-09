@@ -64,7 +64,7 @@ export const curriculum={
   9:{
     name:'鏡中的寶石展',group:'聲光應用',concept:'兩面鏡子多次反射形成多個影像',
     well:'雙面鏡轉盤',kind:'mirrors',answer:'60',
-    conclusion:'光能在兩面鏡子之間多次反射。這個展臺的寶石放在中線上，鏡子夾角越小，看到的影像通常越多。',
+    conclusion:'參觀簿的 6 顆包含 1 顆真寶石，所以鏡中有 5 個影像。這個展臺的寶石放在中線上，光在兩面鏡子之間多次反射。',
     options:{
       '45':{...option('45°','數到 7 個鏡中影像。'),images:7},
       '60':{...option('60°','數到 5 個鏡中影像。'),images:5},

@@ -1,4 +1,4 @@
-import { curriculum } from './curriculum.mjs?v=phone-evidence';
+import { curriculum } from './curriculum.mjs?v=gem-count';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
 export const soundSpeeds={air:343,water:1480,wood:3800};
