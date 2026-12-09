@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=clear-workbench';
+import { labs, drawLab } from './labs.mjs?v=poe-evidence';
 import { story } from './story.mjs?v=clear-workbench';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=themed-tools';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=poe-evidence';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -509,8 +509,8 @@ function showLab(index){
   equipmentRail.hidden=!equipmentRail.hasChildNodes();
   let taskIndex=0;
   const mirrorLab=index===6;
-  let prediction=null;
-  const predictionButtons=element('div',null,'lab-controls');
+  let mirrorPhase=mirrorLab?'predict':null, mirrorSelection=null;
+  const mirrorChoices=element('div',null,'lab-controls');
   session.mechanismLocked=mirrorLab;
   bench.reset();
   const feedback=element('p','拖曳桌上的零件，或點畫面下方的名稱找出器材。','feedback');
@@ -541,33 +541,56 @@ function showLab(index){
   const hint=button('給我一點提示',()=>{
     if(run){run.attempt.hints++;checkpointRoom();}
     showExpression('thinking');
-    notify(session.mechanismLocked?'找出哪一段從固定的光源出發，哪一段是碰到鏡面後才出現的。':episode.nudge);
+    const mirrorHint=mirrorPhase==='predict'?'先找出光源和光打到鏡面的位置。'
+      :mirrorPhase==='explain'?'回想轉鏡面前後，光源、鏡面和牆上感應點，哪一個被你轉動了？'
+      :episode.nudge;
+    notify(mirrorHint);
   });
   const check=interactionButton('檢查機關',()=>{
-    if(session.mechanismLocked){
-      if(prediction===null){notify('請先選一個預測，再按 E 確認。','bad');return;}
-      const correct=prediction===0;
+    if(mirrorPhase==='predict'){
+      if(mirrorSelection===null){notify('請先選一個預測，再按 E 確認。','bad');return;}
       if(run){
         run.attempt.checks++;
-        run.attempt.firstCorrect??=correct;
+        run.attempt.firstCorrect??=mirrorSelection===0;
       }
       checkpointRoom();
-      if(!correct){
-        showExpression('puzzled');
-        notify('再看看固定的光源。光打到鏡子之前和之後，哪一段會受鏡面角度影響？','bad');
-        return;
-      }
+      mirrorPhase='observe';
       session.mechanismLocked=false;
-      predictionButtons.hidden=true;
+      mirrorChoices.hidden=true;
       keyboard.hidden=false;
-      check.lastChild.textContent='檢查機關';
+      check.lastChild.textContent='確認觀察';
       updateObjective();
       showExpression('discovery');
-      notify('預測正確。現在拖曳鏡面，看看哪一段光改變方向。','good');
+      notify('已記下預測。試著轉動鏡面，比較黃線和藍線，再讓牆上的感應點亮起。');
       return;
     }
+    if(mirrorPhase==='observe'){
+      if(run)run.attempt.checks++;
+      checkpointRoom();
+      if(!lab.result.test(bench.data)){
+        notify('感應點還沒亮。請繼續轉動鏡面，追蹤藍色光線落在牆上的位置。','bad');
+        return;
+      }
+      mirrorPhase='explain';
+      session.mechanismLocked=true;
+      keyboard.hidden=true;
+      keyboard.open=false;
+      check.lastChild.textContent='確認解釋';
+      updateObjective();
+      showMirrorChoices([
+        '牆上的感應點吸引光線，讓藍線往感應點的方向轉。',
+        '黃線方向不變。鏡面轉動，讓藍線反射到新的方向。',
+        '黃線先跟著鏡面轉向，藍線再沿黃線的方向射出。',
+        '鏡子本身會發出藍光，轉動鏡子就能照亮感應點。'
+      ]);
+      notify('感應點亮起了。選出能解釋剛才觀察的說法。','good');
+      return;
+    }
+    if(mirrorPhase==='explain'&&mirrorSelection===null){
+      notify('請先選出一個解釋，再按 E 確認。','bad');return;
+    }
     const task=lab.tasks?.[taskIndex];
-    const correct=task?bench.data.mode===task[0]:lab.result.test(bench.data);
+    const correct=mirrorPhase==='explain'?mirrorSelection===1:task?bench.data.mode===task[0]:lab.result.test(bench.data);
     if(run){
       run.attempt.checks++;
       run.attempt.firstCorrect??=correct;
@@ -576,7 +599,7 @@ function showLab(index){
     checkpointRoom(complete||document.hidden);
     if(!correct){
       showExpression('puzzled');
-      notify('機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
+      notify(mirrorPhase==='explain'?'再比對黃線和藍線。哪一段會隨鏡面轉動而改變方向？':'機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
       return;
     }
     playTone(correctChime,true);
@@ -604,7 +627,9 @@ function showLab(index){
       state.done++;persist();updateNotebook();
     }
     session.complete=true;
+    mirrorChoices.hidden=true;
     session.canWalkAway=true;
+    if(mirrorLab)stageProgress.textContent='已完成 3／3 步';
     if(lab.tasks)stageProgress.textContent=`已完成 ${lab.tasks.length}／${lab.tasks.length} 段`;
     timerLabel.textContent='解謎用時';
     roomTimer.classList.add('done');
@@ -635,7 +660,7 @@ function showLab(index){
   session.onChange=sound=>{
     updateGraph();
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
-    notify(lab.feedback(bench.data));
+    notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再按 E 檢查。':lab.feedback(bench.data));
     if(sound){
       if(lab.choice?.kind==='medium')stopTone();
       else playTone(lab.audio?.[bench.data.mode]);
@@ -656,15 +681,30 @@ function showLab(index){
   const goal=element('p');
   const heading=element('h3','解謎任務');
   const stageProgress=element('span',null,'task-progress');
-  if(lab.tasks){
+  if(lab.tasks||mirrorLab){
     stageProgress.setAttribute('aria-live','polite');
     heading.append(stageProgress);
   }
   objective.append(heading,goal);
   function updateObjective(){
     if(lab.tasks)stageProgress.textContent=`第 ${taskIndex+1} 段／共 ${lab.tasks.length} 段`;
-    goal.textContent=session.mechanismLocked?'先預測。光源固定，只轉動鏡面時，哪一段光線的方向會改變？'
-      :lab.tasks?.[taskIndex][1]??episode.goal;
+    if(mirrorPhase)stageProgress.textContent={predict:'1／3 預測',observe:'2／3 觀察',explain:'3／3 解釋'}[mirrorPhase];
+    if(mirrorPhase==='predict')goal.textContent='光源固定，只轉動鏡面時，哪一段光線的方向會改變？';
+    else if(mirrorPhase==='explain')goal.textContent='感應點原本沒亮，你只調整了鏡面。為什麼後來感應點亮了？';
+    else goal.textContent=lab.tasks?.[taskIndex][1]??episode.goal;
+  }
+  function showMirrorChoices(labels){
+    mirrorSelection=null;
+    mirrorChoices.replaceChildren(...labels.map((label,choice)=>{
+      const option=button(label,()=>{
+        mirrorSelection=choice;
+        for(const item of mirrorChoices.children)item.setAttribute('aria-pressed',String(item===option));
+        notify(mirrorPhase==='predict'?'已選擇。按 E 確認預測。':'已選擇。按 E 確認解釋。');
+      },'option');
+      option.setAttribute('aria-pressed','false');
+      return option;
+    }));
+    mirrorChoices.hidden=false;
   }
   updateObjective();
   board.append(objective);
@@ -674,18 +714,10 @@ function showLab(index){
     const legend=element('p',null,'ray-key');
     legend.append(element('span','黃線：入射光'),element('span','藍線：反射光'));
     board.append(legend);
-    for(const [choice,label] of ['只有藍色反射光','只有黃色入射光','兩段光都會改變','兩段光都維持原方向'].entries()){
-      const option=button(label,()=>{
-        prediction=choice;
-        for(const item of predictionButtons.children)item.setAttribute('aria-pressed',String(item===option));
-        notify('已選擇。按 E 確認預測。');
-      },'option');
-      option.setAttribute('aria-pressed','false');
-      predictionButtons.append(option);
-    }
+    showMirrorChoices(['只有藍色反射光','只有黃色入射光','兩段光都會改變','兩段光都維持原方向']);
     check.lastChild.textContent='確認預測';
     notify('先看黃色與藍色的光從哪裡出發，再選一個預測。');
-    board.append(predictionButtons);
+    board.append(mirrorChoices);
   }
   if(graph)board.append(graph);
   board.append(feedback,storyNext,actions,narrative,keyboard);
