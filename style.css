@@ -38,9 +38,9 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 #escape-fireworks{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;--burst-radius:clamp(40px,12vw,110px)}
 .firework-burst{position:absolute;color:var(--spark)}
 .firework-burst span{
-  position:absolute;inset:0 auto auto 0;width:3px;height:10px;border-radius:3px;
-  background:currentColor;box-shadow:0 0 9px currentColor;opacity:0;
-  animation:escape-spark 1.25s var(--delay) ease-out both;
+  position:absolute;inset:0 auto auto 0;width:4px;height:13px;border-radius:3px;
+  background:currentColor;box-shadow:0 0 6px #ffebcf,0 0 14px currentColor;opacity:0;
+  animation:escape-spark 1.65s var(--delay) ease-out both;
 }
 @keyframes escape-spark{
   0%{opacity:0;transform:rotate(var(--angle)) translateY(0) scaleY(.3)}

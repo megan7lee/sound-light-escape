@@ -47,7 +47,7 @@ const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
-let playbackRevision=0;
+let playbackRevision=0, fireworksTimer;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 try {
@@ -174,9 +174,8 @@ function onPosition(position){
   if(state.exitUnlocked&&(!state.escaped||replayingExit)&&reachedExit(position)){
     replayingExit=false;
     state.escaped=true;persist();updateNotebook();
-    celebrateEscape();
     if(assessmentPending('post'))showAssessment('post');
-    else showReport();
+    else celebrateEscape();
     return;
   }
   if(position.x!==lastPlayerX||position.z!==lastPlayerZ){
@@ -221,11 +220,21 @@ function onPosition(position){
   }
 }
 
+function stopFireworks(){
+  clearTimeout(fireworksTimer);
+  $('escape-fireworks').replaceChildren();
+}
 function celebrateEscape(){
+  stopFireworks();
+  clearMoves();
+  showExpression('happy');
+  setMotion();
+  cameraCanvas.focus({preventScroll:true});
+  announce('任務完成！在戶外欣賞慶祝煙火。');
   const display=$('escape-fireworks');
   const bursts=[
-    [26,31,0,'#ffc36d'],[73,27,250,'#a2ebff'],[47,19,515,'#fff09e'],
-    [18,49,690,'#ff9ba3'],[83,43,835,'#a2dcc7']
+    [26,31,0,'#ffc36d'],[73,27,380,'#a2ebff'],[47,19,700,'#fff09e'],
+    [18,49,1040,'#ff9ba3'],[83,43,1330,'#a2dcc7']
   ];
   display.replaceChildren(...bursts.map(([x,y,delay,color],burstIndex)=>{
     const burst=element('div',null,'firework-burst');
@@ -240,7 +249,10 @@ function celebrateEscape(){
     }
     return burst;
   }));
-  window.setTimeout(()=>display.replaceChildren(),2300);
+  fireworksTimer=window.setTimeout(()=>{
+    stopFireworks();
+    showReport();
+  },3400);
 }
 const roomList=document.querySelector('.room-list');
 const narrowLayout=window.matchMedia('(max-width:760px), (max-height:615px)');
@@ -716,7 +728,11 @@ function showReport(retried=false){
     status.setAttribute('role','status');
     board.append(status);
   }
-  actions.append(interactionButton('繼續探索',closeActivity),button('重走戶外出口',()=>{
+  actions.append(interactionButton('繼續探索',closeActivity),button('重看煙火',()=>{
+    closeActivity();
+    world.resumeOutside();onPosition(world.position);
+    celebrateEscape();
+  }),button('重走戶外出口',()=>{
     replayingExit=true;
     closeActivity();world.resume(labs.length);onPosition(world.position);
   },'primary'),button('重玩十關',()=>{
@@ -892,7 +908,7 @@ assessmentForm.onsubmit=e=>{
   quiz.submitted=true;persist();updateNotebook();
   assessmentPhase=null;assessmentDialog.close();
   if(phase==='pre')enterGame();
-  else showReport();
+  else celebrateEscape();
 };
 assessmentDialog.addEventListener('cancel',event=>{
   if(assessmentPhase==='post')event.preventDefault();
@@ -959,7 +975,7 @@ $('reset').onclick=()=>{
 };
 $('cancel-reset').onclick=()=>resetDialog.close();
 $('confirm-reset').onclick=()=>{
-  $('escape-fireworks').replaceChildren();
+  stopFireworks();
   replayingExit=false;
   clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
   studentCode.readOnly=false;
