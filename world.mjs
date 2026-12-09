@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=medium-wave';
+import { createBenches } from './bench.mjs?v=clear-tools';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -355,17 +355,7 @@ export function createWorld(canvas, markers, lessons, event) {
   clueAnchors.forEach(({node})=>node.classList.add('clue-marker'));
   let active=false, current=0, solved=[], found=[], gateUnlocked=false;
   let inspection=null, drag=null, reach=null, reachUntil=0;
-  let highlightedMeshes=[], equipmentTags=[], tagLayoutKey;
-  const outlineColor=B.Color3.FromHexString('#ffce83');
-  function highlightPart(piece){
-    for(const mesh of highlightedMeshes)mesh.renderOutline=false;
-    highlightedMeshes=piece?.root.getChildMeshes()??[];
-    for(const mesh of highlightedMeshes){
-      mesh.outlineColor=outlineColor;
-      mesh.outlineWidth=.012;
-      mesh.renderOutline=true;
-    }
-  }
+  let equipmentTags=[], tagLayoutKey;
   function project(point){
     return B.Vector3.Project(point,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),
       new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight));
@@ -378,7 +368,6 @@ export function createWorld(canvas, markers, lessons, event) {
     lamps[5].fixture.setEnabled(index!==4);
     lamps[6].fixture.setEnabled(index!==5);
     inspection=index;
-    highlightPart(null);
     for(const {node} of equipmentTags)node.remove();
     equipmentTags=[];tagLayoutKey=undefined;
     if(index===null)return;
@@ -633,7 +622,7 @@ export function createWorld(canvas, markers, lessons, event) {
     },
     express:avatar.express,
     rest:avatar.rest,
-    inspect, highlightPart,beginPart,movePart,endPart,
+    inspect, beginPart,movePart,endPart,
     bench(index){return benches[index];},
     keyboardPart(index,part,delta){
       if(inspection!==index)return;

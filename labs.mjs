@@ -95,9 +95,9 @@ export const labs=[
   {
     name:'鼓面的大小聲', group:'聲音', concept:'振動幅度越大，聲音越大',
     instruction:'用能產生最大振幅的鼓槌敲鼓。',
-    hint:'波形離中央線越遠，代表振動幅度越大。',
+    hint:'線條上下起伏越大，表示鼓面振動得越大。',
     initial:{mode:'',seen:[]},
-    feedback:s=>drumTools[s.mode]?`${drumTools[s.mode][0]}已試敲。比較波峰離中央線的距離。`:'等候敲擊。',
+    feedback:s=>drumTools[s.mode]?`${drumTools[s.mode][0]}已試敲。比較線條的上下起伏，以及聽到的鼓聲大小。`:'等候敲擊。',
     result:outcome('敲得越用力，鼓面的振動幅度越大，聲音也越大。',s=>s.mode==='重'),
     music:'小星星',
     audio:Object.fromEntries(Object.entries(drumTools).map(([id,[,,volume]])=>[id,clip(littleStar,.26,volume)])),

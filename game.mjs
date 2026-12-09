@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=medium-wave';
-import { story } from './story.mjs?v=clear-workbench';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=room-review';
+import { labs, drawLab } from './labs.mjs?v=clear-tools';
+import { story } from './story.mjs?v=clear-tools';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=clear-tools';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -17,7 +17,7 @@ const renderRecovery=$('render-recovery');
 let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
-const equipmentRail=$('equipment-rail'), startButton=$('start');
+const startButton=$('start');
 const keyName='sound-light-escape-v1';
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
@@ -381,8 +381,6 @@ function closeActivity(){
   session=null;draggingPart=false;
   renderRoomTime();
   activity.hidden=true;
-  equipmentRail.hidden=true;
-  equipmentRail.replaceChildren();
   $('exit-overlay').hidden=true;
   $('digit-overlay').hidden=true;
   $('world-actions').hidden=false;
@@ -673,25 +671,13 @@ function showLab(index){
   }
   showExpression('thinking');
   const bench=world.bench(index);
-  const equipmentButtons=[...bench.pieces].sort((a,b)=>b.home.x-a.home.x).map(piece=>{
-    const control=button(piece.label,()=>{
-      const selected=control.getAttribute('aria-pressed')!=='true';
-      for(const item of equipmentButtons)item.setAttribute('aria-pressed',String(selected&&item===control));
-      world.highlightPart(selected?piece:null);
-    },'option');
-    control.setAttribute('aria-pressed','false');
-    return control;
-  });
-  equipmentRail.append(...equipmentButtons);
-  if(bench.well)equipmentRail.append(element('span','投放區在桌面金框'));
-  equipmentRail.hidden=!equipmentRail.hasChildNodes();
   let taskIndex=0;
   const mirrorLab=index===6;
   let mirrorPhase=mirrorLab?'predict':null, mirrorSelection=null;
   const mirrorChoices=element('div',null,'lab-controls');
   session.mechanismLocked=mirrorLab;
   bench.reset();
-  const feedback=element('p','拖曳桌上的零件，或點畫面下方的名稱找出器材。','feedback');
+  const feedback=element('p',bench.well?'選一件桌上的器材，拖進桌面的金框。':'拖曳桌上的器材，觀察它的變化。','feedback');
   feedback.setAttribute('role','status');
   const actions=element('div',null,'actions');
   const keyboard=element('details',null,'bench-keyboard');
