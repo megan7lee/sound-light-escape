@@ -47,7 +47,7 @@ const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set(), touch=new Map();
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
-let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer;
+let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, fireworksActive=false;
 let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
@@ -251,18 +251,28 @@ function stopFireworks(){
   clearTimeout(fireworksTimer);
   fireworksSound?.stop();
   fireworksSound=null;
+  if(fireworksActive){
+    fireworksActive=false;
+    updateBackgroundGain();
+  }
   $('escape-fireworks').replaceChildren();
 }
 async function celebrateEscape(){
   stopFireworks();
   const revision=fireworksRevision;
+  fireworksActive=true;
+  updateBackgroundGain();
   clearMoves();
   showExpression('happy');
   setMotion();
   cameraCanvas.focus({preventScroll:true});
   announce('任務完成！在戶外欣賞慶祝煙火。');
-  const soundtrack=await prepareFireworks();
+  const [soundtrack]=await Promise.all([
+    prepareFireworks(),
+    new Promise(resolve=>window.setTimeout(resolve,120))
+  ]);
   if(revision!==fireworksRevision)return;
+  if(backgroundGain)backgroundGain.gain.setValueAtTime(0,audio.currentTime);
   const display=$('escape-fireworks');
   const bursts=[
     [26,31,0,'#ffc36d'],[73,27,380,'#a2ebff'],[47,19,700,'#fff09e'],
@@ -426,8 +436,8 @@ function updateBackgroundGain(){
   if(!backgroundGain)return;
   const gain=backgroundGain.gain, now=audio.currentTime;
   gain.cancelScheduledValues(now);
-  const level=backgroundDucked ? .010 : doorSound ? .065 : .10;
-  const fade=backgroundDucked ? .018 : doorSound ? .09 : .18;
+  const level=fireworksActive ? 0 : backgroundDucked ? .010 : doorSound ? .065 : .10;
+  const fade=fireworksActive||backgroundDucked ? .018 : doorSound ? .09 : .18;
   gain.setTargetAtTime(backgroundPlaying?level:0,now,fade);
 }
 function duckBackground(duck){
