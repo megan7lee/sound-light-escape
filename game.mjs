@@ -386,6 +386,7 @@ function closeActivity(){
   $('world-actions').hidden=false;
   $('walk-controls').hidden=false;
   world.inspect(null);
+  cameraCanvas.removeAttribute('aria-description');
   stopTone();
   setMotion();
   showExpression('focused');
@@ -672,7 +673,7 @@ function showLab(index){
   showExpression('thinking');
   const bench=world.bench(index);
   let taskIndex=0;
-  const mirrorLab=index===6;
+  const mirrorLab=index===6, mediumLab=lab.choice?.kind==='medium';
   let mirrorPhase=mirrorLab?'predict':null, mirrorSelection=null;
   const mirrorChoices=element('div',null,'lab-controls');
   session.mechanismLocked=mirrorLab;
@@ -700,6 +701,7 @@ function showLab(index){
   function notify(text,kind=''){
     feedback.className='feedback '+kind;
     if(feedback.textContent!==text)feedback.textContent=text;
+    feedback.hidden=!text;
   }
   session.onAudioError=()=>notify('這段錄音載入失敗，請再試一次。','bad');
   const hint=button('給我一點提示',()=>{
@@ -708,7 +710,7 @@ function showLab(index){
     const mirrorHint=mirrorPhase==='predict'?'先找出光源和光打到鏡面的位置。'
       :mirrorPhase==='explain'?'回想轉鏡面前後，光源、鏡面和牆上感應點，哪一個被你轉動了？'
       :episode.nudge;
-    notify(mirrorHint);
+    notify(mediumLab&&bench.data.mode?lab.feedback(bench.data):mirrorHint);
   });
   const check=interactionButton('檢查機關',()=>{
     if(mirrorPhase==='predict'){
@@ -811,27 +813,32 @@ function showLab(index){
     actions.firstChild.focus();
     if(clue&&!review)showDigit(clue[0],clue[1]);
   },'primary');
-  const graph=lab.draw?element('canvas',null,'bench-graph'):null;
+  const graph=lab.draw&&!mediumLab?element('canvas',null,'bench-graph'):null;
   if(graph){
     graph.width=1240;graph.height=340;
     graph.setAttribute('role','img');
   }
   function updateGraph(){
+    if(mediumLab){
+      const {mode,transmission}=bench.data;
+      const label=lab.choice.options[mode]?.label;
+      const observation=mode==='vacuum'?'發聲端振動，聆聽端未收到波形。'
+        :transmission>=1?'波形已抵達聆聽端。':'波形向聆聽端移動中。';
+      cameraCanvas.setAttribute('aria-description',label?`牆上觀測屏。已放入${label}。${observation}`:'牆上觀測屏等待測試樣本。');
+    }
     if(!graph)return;
     drawLab(graph.getContext('2d'),lab.draw(bench.data),graph.width,graph.height,.95);
-    const label=lab.feedback(bench.data);
-    const moving=lab.choice?.kind==='medium'&&bench.data.mode&&bench.data.mode!=='vacuum';
-    const transmission=moving?(bench.data.transmission>=1?' 傳播已抵達聆聽端。':' 傳播中。'):'';
-    graph.setAttribute('aria-label',bench.data.mode?label+transmission:'觀測屏，尚未操作機關');
+    graph.setAttribute('aria-label',bench.data.mode?lab.feedback(bench.data):'觀測屏，尚未操作機關');
   }
   session.onChange=sound=>{
     updateGraph();
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
-    notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再按 E 檢查。':lab.feedback(bench.data));
-    if(sound){
-      if(lab.choice?.kind==='medium')stopTone();
-      else playTone(lab.audio?.[bench.data.mode],{experiment:true});
+    if(mediumLab){
+      if(sound){notify('');stopTone();}
+      return;
     }
+    notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再按 E 檢查。':lab.feedback(bench.data));
+    if(sound)playTone(lab.audio?.[bench.data.mode],{experiment:true});
   };
   session.observeTransmission=arrived=>{
     updateGraph();
