@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=walk-on-clear';
 import { story } from './story.mjs?v=walk-on-clear';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=walk-on-clear';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=resume-render';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs';
 
@@ -13,6 +13,7 @@ const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
 const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form');
 const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
+const renderRecovery=$('render-recovery');
 let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
@@ -282,7 +283,7 @@ function clearMoves(){
   held.clear();touch.clear();
 }
 function setMotion(){
-  const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open;
+  const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open&&renderRecovery.hidden;
   world?.active(open);
 }
 function openActivity(title,tag,index=null){
@@ -853,7 +854,19 @@ function enterGame(){
     else showReport();
   }
   else playTone(entryChime);
+  requestAnimationFrame(()=>{
+    if(!playing||assessmentDialog.open||!renderRecovery.hidden)return;
+    try{world.refreshView();}
+    catch(error){console.error(error);setRenderRecovery(true);}
+  });
 }
+function setRenderRecovery(interrupted){
+  renderRecovery.hidden=!interrupted;
+  clearMoves();
+  setMotion();
+  if(!interrupted&&playing&&!session&&!assessmentDialog.open)cameraCanvas.focus({preventScroll:true});
+}
+$('reload-3d').onclick=()=>location.reload();
 $('reset').onclick=()=>{
   closeActivity();
   clearMoves();
@@ -952,6 +965,7 @@ try{
   world=createWorld(cameraCanvas,$('markers'),labs,{
     moves:()=>new Set([...held].map(k=>controls[k]).concat([...touch.values()])),
     position:onPosition,
+    renderConnection:available=>setRenderRecovery(!available),
     mechanism(index,sound){if(session?.index===index&&!session.complete)session.onChange(sound);},
     transmission(index,arrived){if(session?.index===index&&!session.complete)session.observeTransmission(arrived);}
   });

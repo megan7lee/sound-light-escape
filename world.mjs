@@ -21,6 +21,8 @@ export const distance = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function createWorld(canvas, markers, lessons, event) {
   const B=window.BABYLON;
   const engine = new B.Engine(canvas, true, {preserveDrawingBuffer:false, stencil:true});
+  engine.onContextLostObservable.add(()=>event.renderConnection(false));
+  engine.onContextRestoredObservable.add(()=>event.renderConnection(true));
   engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio/1.55));
   const scene=new B.Scene(engine);
   scene.clearColor=B.Color4.FromHexString('#171319ff');
@@ -590,6 +592,11 @@ export function createWorld(canvas, markers, lessons, event) {
   engine.runRenderLoop(tick);
   return {
     get position(){return player;},
+    refreshView(){
+      engine.resize();
+      updateView(0);
+      scene.render();
+    },
     express:avatar.express,
     rest:avatar.rest,
     inspect, beginPart,movePart,endPart,
