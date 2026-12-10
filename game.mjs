@@ -850,6 +850,7 @@ function showLab(index){
   }
   session.onChange=sound=>{
     updateGraph();
+    if(index===0&&!sound&&feedback.classList.contains('bad'))return;
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
     if(mediumLab){
       if(sound){notify('');stopTone();}
