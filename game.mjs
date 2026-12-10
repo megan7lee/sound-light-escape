@@ -28,9 +28,12 @@ const entryChime={sequence:[
   [659.25,.06,.36]
 ]};
 const correctChime={sequence:[
-  [523.25,.10,.11,.018],
-  [659.25,.11,.12,.018],
-  [783.99,.12,.23]
+  [659.25,.105,.27,.055],
+  [880,.12,.64]
+]};
+const retryChime={waveform:'sine',sequence:[
+  [392,.07,.26,.085],
+  [329.63,.062,.62]
 ]};
 const soundGain=2;
 const volumeKey='sound-light-volume';
@@ -50,6 +53,7 @@ let world, playing=false, replayingExit=false, audio, playingTone, muted=false, 
 let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, fireworksActive=false;
 let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
 let guideOpen=false;
+let feedbackTone;
 const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 let draftCode='', draftStartedAt;
@@ -519,6 +523,7 @@ function playTone(tone,{feedback=false,experiment=false}={}){
   if(!tone)return;
   try {
     if(!soundContext())return;
+    if(feedback&&feedbackTone)feedbackTone.stop();
     if(tone.recording){
       playRecording(tone,playbackRevision,experiment);
       return;
@@ -540,11 +545,13 @@ function playTone(tone,{feedback=false,experiment=false}={}){
     oscillator.connect(gain).connect(masterGain);
     oscillator.start(now);
     if(at>now)oscillator.stop(at+.012);
-    if(!feedback)playingTone=oscillator;
+    if(feedback)feedbackTone=oscillator;
+    else playingTone=oscillator;
     if(experiment)duckBackground(true);
     oscillator.addEventListener('ended',()=>{
       const current=playingTone===oscillator;
       if(current){playingTone=undefined;duckBackground(false);}
+      if(feedbackTone===oscillator)feedbackTone=undefined;
       oscillator.disconnect();gain.disconnect();
       if(current&&tone.loop)playTone(tone,{experiment});
     });
@@ -738,6 +745,7 @@ function showLab(index){
       if(run)run.attempt.checks++;
       if(run)persist();
       if(!lab.result.test(bench.data)){
+        playTone(retryChime,{feedback:true});
         notify('感應點還沒亮。請繼續轉動鏡面，追蹤藍色光線落在牆上的位置。','bad');
         return;
       }
@@ -767,6 +775,7 @@ function showLab(index){
     }
     if(run)persist();
     if(!correct){
+      playTone(retryChime,{feedback:true});
       showExpression('puzzled');
       notify(mirrorPhase==='explain'?'再比對黃線和藍線。哪一段會隨鏡面轉動而改變方向？':'機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
       return;
@@ -1009,7 +1018,10 @@ $('exit-form').addEventListener('submit',e=>{
   exitFeedback.textContent=exitInput.value.length<4?'請填滿四格數字。':'密碼不符。請依照工坊筆記的順序再試一次。';
   exitInput.setAttribute('aria-invalid','true');
   exitInput.focus();
-  if(exitInput.value.length===4)exitInput.select();
+  if(exitInput.value.length===4){
+    playTone(retryChime,{feedback:true});
+    exitInput.select();
+  }
 });
 function showExit(practice=false){
   if(!world)return;
