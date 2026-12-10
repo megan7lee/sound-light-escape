@@ -7,7 +7,7 @@ import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessm
 
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
-const studentCodeHud=$('student-code-hud'), studentCodeDisplay=$('student-code-display');
+const studentCodeHud=$('student-code-hud'), studentCodeDisplay=$('student-code-display'), studentCodeHudLabel=$('student-code-hud-label');
 const roomTimer=$('room-timer'), timerLabel=$('room-timer-label'), timerValue=$('room-timer-value');
 const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value'), assessmentTimer=$('assessment-timer');
 const portrait=$('avatar-portrait');
@@ -25,6 +25,7 @@ const previewParams=new URLSearchParams(location.search);
 const audioPreview=previewParams.get('audio-preview')==='1';
 const pretestPreview=previewParams.get('pretest-preview')==='1';
 const keyName='sound-light-escape-v1';
+const entryCodePattern=new RegExp(`^(?:${studentCode.pattern})$`);
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
 const practiceCode='2468';
@@ -89,7 +90,7 @@ function syncSurveyReminder(){
   surveyReminder.hidden=!ready;
   const code=state.classRun?.studentCode;
   const surveyUrl=new URL(surveyFormUrl);
-  if(ready&&/^4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$/.test(code)){
+  if(ready&&entryCodePattern.test(code)){
     surveyUrl.searchParams.set('usp','pp_url');
     surveyUrl.searchParams.set('entry.1017435820',code);
   }
@@ -98,6 +99,7 @@ function syncSurveyReminder(){
 function syncStudentCode(){
   if(!studentCodeHud||!studentCodeDisplay)return;
   const currentCode=state.classRun?.studentCode??draftCode;
+  if(studentCodeHudLabel)studentCodeHudLabel.textContent=currentCode.startsWith('999')?'試玩代碼':'學生代碼';
   studentCodeDisplay.textContent=currentCode;
   studentCodeHud.hidden=!currentCode;
 }
@@ -1240,7 +1242,7 @@ startButton.onclick=()=>{
   if(!world)return;
   if(freshAssessmentRun()&&!state.classRun){
     if(!studentCode.checkValidity()){
-      studentCode.setCustomValidity('請輸入四年級的五位數代碼，班級和座號都從 01 開始。例如四年甲班 1 號填 40101。');
+      studentCode.setCustomValidity('請輸入老師分配的五位數代碼。例如四年甲班 1 號填 40101。');
       studentCode.reportValidity();return;
     }
     const entered=studentCode.value;
