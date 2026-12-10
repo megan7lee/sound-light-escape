@@ -18,6 +18,7 @@ let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
 const startButton=$('start');
+const audioPreview=new URLSearchParams(location.search).get('audio-preview')==='1';
 const keyName='sound-light-escape-v1';
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
@@ -58,7 +59,7 @@ const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 let draftCode='', draftStartedAt;
 try {
-  const saved=JSON.parse(localStorage.getItem(keyName));
+  const saved=audioPreview?null:JSON.parse(localStorage.getItem(keyName));
   if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
     const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
     const escaped=saved.done===10&&saved.escaped===true;
@@ -78,6 +79,7 @@ try {
 } catch {}
 
 function persist(){
+  if(audioPreview)return;
   try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
 }
 function formatTime(seconds){
@@ -671,8 +673,9 @@ function leaveActivity(){
 }
 
 function showLab(index){
-  const lab=labs[index], episode=story[index], review=index<state.done;
-  openActivity(lab.name,`${String(index+1).padStart(2,'0')} · ${episode.title}${review?' · 複習':''}`,index);
+  const lab=labs[index], episode=story[index], review=audioPreview||index<state.done;
+  const mode=audioPreview?' · 音效試聽':review?' · 複習':'';
+  openActivity(lab.name,`${String(index+1).padStart(2,'0')} · ${episode.title}${mode}`,index);
   const run=recordsEnabled&&!review?state.classRun:null;
   if(review)session.reviewStartedAt=Date.now();
   else startRoomClock(index);
@@ -818,11 +821,13 @@ function showLab(index){
     showExpression('happy');
     const clue=digits.find(([slot])=>slot===index);
     notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
-    storyNext.textContent=episode.clear+' 按 E 回到走動模式，也可以直接按方向鍵或 WASD。';
+    storyNext.textContent=audioPreview?'可以重試，交替聽聽兩種答題音效和背景音。':
+      episode.clear+' 按 E 回到走動模式，也可以直接按方向鍵或 WASD。';
     storyNext.hidden=false;
     keyboard.hidden=true;
     const departure=session.fromReport?'返回成果':review?'走出這間密室':index===9?'走向升降井':'走向下一間';
-    actions.replaceChildren(interactionButton(departure,leaveActivity,'primary'));
+    actions.replaceChildren(audioPreview?interactionButton('再試一次',()=>showLab(index),'primary'):
+      interactionButton(departure,leaveActivity,'primary'));
     actions.firstChild.focus();
     if(clue&&!review)showDigit(clue[0],clue[1]);
   },'primary');
@@ -1070,7 +1075,7 @@ function use(){
 }
 $('use').onclick=use;
 function freshAssessmentRun(){
-  return Boolean(state.assessments)||(!state.done&&!state.clues.length&&!Object.keys(state.roomTimes).length);
+  return !audioPreview&&(Boolean(state.assessments)||(!state.done&&!state.clues.length&&!Object.keys(state.roomTimes).length));
 }
 function assessmentPending(phase){
   return Boolean(state.assessments&&!state.assessments[phase]?.submitted);
@@ -1220,6 +1225,7 @@ function setRenderRecovery(interrupted){
 }
 $('reload-3d').onclick=()=>location.reload();
 $('reset').onclick=()=>{
+  if(audioPreview){if(world)openAudioPreview();return;}
   closeActivity();
   clearMoves();
   if(document.pointerLockElement)document.exitPointerLock();
@@ -1329,6 +1335,14 @@ document.addEventListener('mousemove',e=>{
   if(document.pointerLockElement===cameraCanvas){markActivity();world.look(e.movementX,e.movementY);}
 });
 document.addEventListener('pointerlockchange',()=>{ if(!document.pointerLockElement)clearMoves(); });
+function openAudioPreview(){
+  playing=true;
+  intro.hidden=true;
+  $('reset').textContent='重試第一關';
+  world.visitRoom(0);
+  onPosition(world.position);
+  showLab(0);
+}
 updateNotebook();
 try{
   world=createWorld(cameraCanvas,$('markers'),labs,{
@@ -1342,6 +1356,17 @@ try{
   if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);
   startButton.disabled=false;
   $('practice-lock').disabled=false;
+  if(audioPreview){
+    openAudioPreview();
+    const activation=new AbortController();
+    const playPreviewBackground=()=>{
+      activation.abort();
+      startBackground();
+    };
+    for(const event of ['click','keydown']){
+      document.addEventListener(event,playPreviewBackground,{capture:true,signal:activation.signal});
+    }
+  }
 }catch(e){
   console.error(e);
   $('start-label').textContent='工坊載入失敗';
