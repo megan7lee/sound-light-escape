@@ -6,15 +6,19 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=survey-reminder">
+  <link rel="stylesheet" href="./style.css?v=student-code-hud">
   <link rel="stylesheet" href="./intro-guide.css?v=guide-controls">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=survey-reminder"></script>
+  <script type="module" src="./game.mjs?v=student-code-hud"></script>
   <script defer src="./intro-guide.mjs?v=local-entry"></script>
 </head>
 <body>
   <header class="mast wrap">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">⌁</span><div><h1>聲光密室</h1><p>自然第三單元 · 有趣的聲光現象</p></div></div>
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">⌁</span>
+      <div><h1>聲光密室</h1><p>自然第三單元 · 有趣的聲光現象</p></div>
+      <div id="student-code-hud" class="student-code-hud" hidden>學生代碼 <strong id="student-code-display"></strong></div>
+    </div>
     <div class="tools">
       <div class="volume-control">
         <label for="volume">音量</label>

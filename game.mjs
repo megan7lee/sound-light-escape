@@ -7,6 +7,7 @@ import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessm
 
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
+const studentCodeHud=$('student-code-hud'), studentCodeDisplay=$('student-code-display');
 const roomTimer=$('room-timer'), timerLabel=$('room-timer-label'), timerValue=$('room-timer-value');
 const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value'), assessmentTimer=$('assessment-timer');
 const portrait=$('avatar-portrait');
@@ -84,10 +85,18 @@ try {
 function syncSurveyReminder(){
   if(surveyReminder)surveyReminder.hidden=!(state.escaped&&state.assessments?.post?.submitted);
 }
+function syncStudentCode(){
+  if(!studentCodeHud||!studentCodeDisplay)return;
+  const currentCode=state.classRun?.studentCode??draftCode;
+  studentCodeDisplay.textContent=currentCode;
+  studentCodeHud.hidden=!currentCode;
+}
 syncSurveyReminder();
+syncStudentCode();
 
 function persist(){
   syncSurveyReminder();
+  syncStudentCode();
   if(audioPreview||pretestPreview)return;
   try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
 }
@@ -1208,6 +1217,7 @@ studentCode.addEventListener('input',()=>{
   if(validCode!==draftCode){
     draftCode=validCode;
     draftStartedAt=draftCode?Date.now():undefined;
+    syncStudentCode();
     renderRoomTime();
   }
 });
