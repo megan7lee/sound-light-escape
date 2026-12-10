@@ -94,8 +94,9 @@
             <p>工坊熄燈了。扮演學徒琥珀，循著師傅留下的字條，在十間密室裡找線索、推理聲光機關，找回升降門的密碼。</p>
             <div id="student-records" hidden>
               <label for="student-code">學生代碼</label>
-              <input id="student-code" type="text" inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="student-records-note" required>
+              <input id="student-code" type="text" inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="student-records-note guest-records-note" required>
               <small id="student-records-note">輸入年級、兩位班級、兩位座號。四年甲班 1 號填 40101，四年乙班 8 號填 40208。</small>
+              <small id="guest-records-note"><strong>非學生試玩</strong>｜請使用老師分配的試玩代碼 49901～49999，每人使用不同代碼。試玩的前測、後測和問卷請用同一個代碼。</small>
             </div>
             <div class="intro-actions">
               <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span>1</span> 觀看玩法動畫</button>
