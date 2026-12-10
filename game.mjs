@@ -28,14 +28,14 @@ const entryChime={sequence:[
   [523.25,.052,.17,.02],
   [659.25,.06,.36]
 ]};
-const correctChime={sequence:[
-  [659.25,.105,.27,.055],
-  [880,.12,.64]
-]};
-const retryChime={waveform:'sine',sequence:[
-  [392,.07,.26,.085],
-  [329.63,.062,.62]
-]};
+const correctChime={
+  harmonics:[0,1,.06,.28,.27,.08],attack:.006,
+  sequence:[[783.99,.13,.14,.064],[659.25,.11,.16,.057],[1046.50,.145,.55]]
+};
+const retryChime={
+  harmonics:[0,1,.27,.065],attack:.032,
+  sequence:[[261.63,.11,.94]]
+};
 const soundGain=2;
 const volumeKey='sound-light-volume';
 const volumeInput=$('volume'), volumeValue=$('volume-value');
@@ -532,14 +532,18 @@ function playTone(tone,{feedback=false,experiment=false}={}){
     }
     const sequence=tone.sequence??[tone];
     const now=audio.currentTime,oscillator=audio.createOscillator(),gain=audio.createGain();
-    oscillator.type=tone.waveform??'triangle';
+    if(tone.harmonics){
+      const sineCoefficients=Float32Array.from(tone.harmonics);
+      oscillator.setPeriodicWave(audio.createPeriodicWave(new Float32Array(sineCoefficients.length),sineCoefficients));
+    }else oscillator.type=tone.waveform??'triangle';
+    const attack=tone.attack??.021;
     let at=now;
     gain.gain.setValueAtTime(.0001,at);
     for(const [frequency,volume,length,gap=0] of sequence){
       if(frequency){
         oscillator.frequency.setValueAtTime(frequency,at);
         gain.gain.setValueAtTime(.0001,at);
-        gain.gain.linearRampToValueAtTime(volume,at+(length?Math.min(.021,length/3):.026));
+        gain.gain.linearRampToValueAtTime(volume,at+(length?Math.min(attack,length/3):.026));
         if(length)gain.gain.exponentialRampToValueAtTime(.0001,at+length);
       }
       at+=length+gap;
