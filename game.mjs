@@ -3,7 +3,7 @@ import { labs, drawLab } from './labs.mjs?v=gem-count';
 import { story } from './story.mjs?v=gem-count';
 import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=gem-count';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
-import { assessments, assessmentScore } from './assessment.mjs';
+import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
 const $=id=>document.getElementById(id);
 const studentCode=$('student-code');
@@ -18,7 +18,9 @@ let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
 const startButton=$('start');
-const audioPreview=new URLSearchParams(location.search).get('audio-preview')==='1';
+const previewParams=new URLSearchParams(location.search);
+const audioPreview=previewParams.get('audio-preview')==='1';
+const pretestPreview=previewParams.get('pretest-preview')==='1';
 const keyName='sound-light-escape-v1';
 const digits=[[1,'5'],[4,'2'],[7,'8'],[9,'4']];
 const code=digits.map(([,digit])=>digit).join('');
@@ -59,7 +61,7 @@ const recordingBuffers=new Map();
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 let draftCode='', draftStartedAt;
 try {
-  const saved=audioPreview?null:JSON.parse(localStorage.getItem(keyName));
+  const saved=audioPreview||pretestPreview?null:JSON.parse(localStorage.getItem(keyName));
   if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
     const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
     const escaped=saved.done===10&&saved.escaped===true;
@@ -79,7 +81,7 @@ try {
 } catch {}
 
 function persist(){
-  if(audioPreview)return;
+  if(audioPreview||pretestPreview)return;
   try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
 }
 function formatTime(seconds){
@@ -948,9 +950,9 @@ function showReport(retried=false){
     board.append(element('p',label+formatTime(Math.floor(totalElapsed()/1000)),'report-time'));
   }
   if(state.assessments?.post?.submitted){
-    const pre=assessmentScore('pre',state.assessments.pre.answers);
-    const post=assessmentScore('post',state.assessments.post.answers);
-    board.append(element('p',`前測 ${pre}／5　後測 ${post}／5`,'report-time'));
+    const preAnswers=state.assessments.pre.answers, postAnswers=state.assessments.post.answers;
+    const pre=assessmentScore('pre',preAnswers), post=assessmentScore('post',postAnswers);
+    board.append(element('p',`前測 ${pre}／${preAnswers.length}　後測 ${post}／${postAnswers.length}`,'report-time'));
   }
   const feedback=element('p','聲音來自振動，可以透過空氣、水或固體傳播。光會直線前進，碰到鏡面會反射。','feedback good');
   const actions=element('div',null,'actions');
@@ -1090,21 +1092,22 @@ function showAssessment(phase){
   clearMoves();
   assessmentPhase=phase;
   confirmingBlanks=false;
-  const quiz=state.assessments[phase]??={index:0,answers:assessments[phase].map(()=>''),submitted:false};
-  $('assessment-title').textContent=phase==='pre'?'遊戲前測':'戶外通關後測';
+  const count=state.assessments.pre?.answers.length??assessments[phase].length;
+  const quiz=state.assessments[phase]??={index:0,answers:Array(count).fill(''),submitted:false};
+  $('assessment-title').textContent=pretestPreview?'遊戲前測試做':phase==='pre'?'遊戲前測':'戶外通關後測';
   persist();
   renderAssessment(quiz);
-  assessmentDialog.showModal();
+  if(!assessmentDialog.open)assessmentDialog.showModal();
   focusAssessmentAnswer();
   setMotion();
 }
 function renderAssessment(quiz){
   confirmingBlanks=false;
-  const questions=assessments[assessmentPhase];
-  const [title,prompt,options]=questions[quiz.index];
-  $('assessment-progress').textContent=`第 ${quiz.index+1}／${questions.length} 題`;
+  const [title,prompt,options]=assessments[assessmentPhase][quiz.index];
+  const count=quiz.answers.length;
+  $('assessment-progress').textContent=`第 ${quiz.index+1}／${count} 題`;
   $('assessment-back').disabled=quiz.index===0;
-  $('assessment-next-label').textContent=quiz.index===questions.length-1?'交卷':'下一題';
+  $('assessment-next-label').textContent=quiz.index===count-1?'交卷':'下一題';
   assessmentStatus.textContent='';
   assessmentQuestion.replaceChildren(element('legend',title+'　'+prompt));
   options.forEach((option,index)=>{
@@ -1142,7 +1145,12 @@ assessmentForm.onsubmit=e=>{
   const phase=assessmentPhase;
   if(!phase)return;
   const quiz=state.assessments[phase];
-  if(quiz.index<assessments[phase].length-1){
+  if(pretestPreview&&quiz.submitted){
+    state.assessments={};
+    showAssessment('pre');
+    return;
+  }
+  if(quiz.index<quiz.answers.length-1){
     quiz.index++;
     persist();renderAssessment(quiz);
     focusAssessmentAnswer();
@@ -1152,6 +1160,14 @@ assessmentForm.onsubmit=e=>{
   if(unanswered&&!confirmingBlanks){
     assessmentStatus.textContent=`還有 ${unanswered} 題空白，可回上一題補答，或再按一次「交卷」。`;
     confirmingBlanks=true;
+    return;
+  }
+  if(pretestPreview){
+    quiz.submitted=true;
+    assessmentQuestion.replaceChildren(element('legend','八題試做完成'));
+    assessmentStatus.textContent=`本次試做 ${assessmentScore(phase,quiz.answers)}／${quiz.answers.length} 分。這筆結果留在試做畫面。`;
+    $('assessment-back').disabled=true;
+    $('assessment-next-label').textContent='再試一次';
     return;
   }
   const {runId,studentCode}=state.classRun;
@@ -1165,7 +1181,7 @@ assessmentForm.onsubmit=e=>{
   else celebrateEscape();
 };
 assessmentDialog.addEventListener('cancel',event=>{
-  if(assessmentPhase==='post')event.preventDefault();
+  if(pretestPreview||assessmentPhase==='post')event.preventDefault();
   else assessmentPhase=null;
 });
 $('student-records').hidden=!freshAssessmentRun()||Boolean(state.assessments?.pre?.submitted);
@@ -1349,6 +1365,10 @@ function openAudioPreview(){
   showLab(0);
 }
 updateNotebook();
+if(pretestPreview){
+  state.assessments={};
+  showAssessment('pre');
+}
 try{
   world=createWorld(cameraCanvas,$('markers'),labs,{
     moves:()=>new Set([...held].map(k=>controls[k]).concat([...touch.values()])),
@@ -1361,7 +1381,7 @@ try{
   if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);
   startButton.disabled=false;
   $('practice-lock').disabled=false;
-  if(audioPreview){
+  if(audioPreview&&!pretestPreview){
     openAudioPreview();
     const activation=new AbortController();
     const playPreviewBackground=()=>{
