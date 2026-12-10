@@ -70,6 +70,7 @@ try {
     const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
     const escaped=saved.done===10&&saved.escaped===true;
     state={done:saved.done,exitUnlocked:saved.done===10&&(escaped||saved.exitUnlocked===true),escaped,clues:[...new Set(clues)],roomTimes:{}};
+    if(saved.guideCompleted===true)state.guideCompleted=true;
     for(let index=0;index<labs.length;index++){
       const elapsed=saved.roomTimes?.[index];
       if(Number.isFinite(elapsed)&&elapsed>=0)state.roomTimes[index]=elapsed;
@@ -222,6 +223,7 @@ function updateNotebook(){
   $('code-preview').textContent=digits.map(([slot,digit])=>slot<state.done?digit:'·').join(' ');
   $('start-label').textContent=state.escaped?(assessmentPending('post')?'繼續後測 →':'查看成果')
     :state.done||state.assessments?.pre?.submitted?'繼續探索 →':freshAssessmentRun()?'2 開始前測 →':'操控琥珀 →';
+  syncGuideGate();
   world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked,state.clues);
 }
 
@@ -398,6 +400,11 @@ function resumeBackground(){
 document.addEventListener('intro-guide-ambience',event=>{
   guideOpen=event.detail;
   resumeBackground();
+});
+document.addEventListener('intro-guide-complete',()=>{
+  state.guideCompleted=true;
+  persist();
+  syncGuideGate();
 });
 document.addEventListener('visibilitychange',resumeBackground);
 window.addEventListener('pageshow',resumeBackground);
@@ -1119,6 +1126,16 @@ $('use').onclick=use;
 function freshAssessmentRun(){
   return !audioPreview&&(Boolean(state.assessments)||(!state.done&&!state.clues.length&&!Object.keys(state.roomTimes).length));
 }
+function guideRequired(){
+  return Boolean($('guide-required')&&!pretestPreview&&freshAssessmentRun()&&!state.assessments?.pre?.submitted&&!state.guideCompleted);
+}
+function syncGuideGate(){
+  const locked=guideRequired();
+  const note=$('guide-required');
+  if(note)note.hidden=!locked;
+  studentCode.disabled=locked;
+  startButton.disabled=!world||locked;
+}
 function assessmentPending(phase){
   return Boolean(state.assessments&&!state.assessments[phase]?.submitted);
 }
@@ -1239,7 +1256,7 @@ studentCode.addEventListener('keydown',event=>{
   if(!event.repeat)startButton.click();
 });
 startButton.onclick=()=>{
-  if(!world)return;
+  if(!world||guideRequired())return;
   if(freshAssessmentRun()&&!state.classRun){
     if(!studentCode.checkValidity()){
       studentCode.setCustomValidity('請輸入老師分配的五位數代碼。例如四年甲班 1 號填 40101。');
@@ -1415,7 +1432,6 @@ try{
   });
   updateNotebook();
   if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);
-  startButton.disabled=false;
   $('practice-lock').disabled=false;
   if(audioPreview&&!pretestPreview){
     openAudioPreview();

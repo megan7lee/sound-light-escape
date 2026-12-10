@@ -7,10 +7,10 @@
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=student-code-hud">
-  <link rel="stylesheet" href="./intro-guide.css?v=guide-flow">
+  <link rel="stylesheet" href="./intro-guide.css?v=guide-practice">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=guest-codes"></script>
-  <script defer src="./intro-guide.mjs?v=guide-flow"></script>
+  <script type="module" src="./game.mjs?v=guide-practice"></script>
+  <script defer src="./intro-guide.mjs?v=guide-practice"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -102,6 +102,7 @@
               <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span>1</span> 觀看玩法動畫</button>
               <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
             </div>
+            <p id="guide-required" class="guide-required" hidden>先完成「1 觀看玩法動畫」裡的兩項練習，就能輸入代碼並開始前測。</p>
             <p id="boot-status" class="boot" role="status"></p>
           </div>
         </div>
@@ -146,7 +147,7 @@
       <section class="guide-slide" data-scene="flow" data-duration="13500">
         <h3>從開始到破關</h3>
         <ol class="guide-flow">
-          <li><strong>先看玩法動畫</strong><span>先學怎麼走路、找線索和操作機關。</span></li>
+          <li><strong>先看玩法動畫</strong><span>完成讀線索和操作工具兩項練習後，才能開始前測。</span></li>
           <li><strong>輸入代碼，開始前測</strong><span>回首頁輸入五位數學生代碼，例如 40101，再點「2 開始前測」。交卷後就能進入密室。</span></li>
           <li><strong>破關後填寫問卷</strong><span>解開十關、走到戶外並交完後測，再點「3 填寫遊戲後問卷」。問卷會帶入你的學生代碼。</span></li>
         </ol>
@@ -157,7 +158,7 @@
           <span class="guide-keys"><kbd>W ↑</kbd><kbd>A ←</kbd><kbd>S ↓</kbd><kbd>D →</kbd></span>
         </div>
         <h3>用鍵盤讓琥珀走路</h3>
-        <p>按 W／↑ 前進、A／← 左移、S／↓ 後退、D／→ 右移。先讓琥珀走進 01 號門。</p>
+        <p>按 W／↑ 前進、A／← 左移、S／↓ 後退、D／→ 右移。用平板時，按住畫面下方的箭頭。先讓琥珀走進 01 號門。</p>
       </section>
       <section class="guide-slide" data-scene="look" hidden>
         <div class="guide-illustration" aria-hidden="true">
@@ -165,7 +166,7 @@
           <span class="guide-swipe"></span><span class="guide-cursor guide-look-cursor"></span>
         </div>
         <h3>用滑鼠轉動視角</h3>
-        <p>把游標放在 3D 遊戲畫面中央，按住滑鼠左鍵，向左或向右拖曳，再放開左鍵。</p>
+        <p>在 3D 畫面空白處，按住滑鼠左鍵左右拖曳。用平板時，在空白處用一根手指左右滑動。</p>
       </section>
       <section class="guide-slide" data-scene="read" hidden>
         <div class="guide-illustration" aria-hidden="true">
@@ -177,13 +178,30 @@
         <h3>打開線索，再收進筆記</h3>
         <p>走近「線索」字條，按 E 或點畫面右下角的「讀線索」。看完再按 E，或點「收進筆記，繼續探索」。</p>
       </section>
+      <section class="guide-slide" data-scene="read-practice" data-practice="read" hidden>
+        <h3>動手練習｜讀線索</h3>
+        <p>點「讀線索」或按 E 打開字條。看完後，把字條收進筆記。</p>
+        <blockquote id="guide-practice-note" class="guide-practice-note" hidden>師傅留下的字條：請把示範工具放進工作臺的金框，再檢查機關。</blockquote>
+        <button id="guide-read-action" type="button" class="primary" aria-keyshortcuts="E">讀線索</button>
+        <p id="guide-read-feedback" class="guide-practice-feedback" role="status"></p>
+      </section>
       <section class="guide-slide" data-scene="test" hidden>
         <div class="guide-illustration" aria-hidden="true">
           <span class="guide-slot">金框</span><span class="guide-piece">器材</span><span class="guide-cursor guide-test-cursor"></span>
           <span class="guide-mock-button guide-check-button"><kbd>E</kbd> 檢查機關</span>
         </div>
         <h3>操作機關驗證</h3>
-        <p>走到工作臺按 E 或點「互動」。用滑鼠左鍵按住器材，拖進金框或拖動機關。觀察變化後，按 E 或點「檢查機關」。</p>
+        <p>走到工作臺按 E 或點「互動」。用滑鼠或手指把器材拖進金框。觀察變化後，按 E 或點「檢查機關」。</p>
+      </section>
+      <section class="guide-slide" data-scene="test-practice" data-practice="test" hidden>
+        <h3>動手練習｜測試工具</h3>
+        <p>把示範工具拖進檯面的金框。也可以先點工具，再點金框。</p>
+        <div class="guide-practice-tray" aria-label="練習工作臺">
+          <div><button id="guide-practice-tool" type="button" aria-pressed="false">示範工具</button></div>
+          <button id="guide-practice-slot" type="button">金框</button>
+        </div>
+        <button id="guide-practice-check" type="button" class="primary" aria-keyshortcuts="E" disabled>檢查機關</button>
+        <p id="guide-test-feedback" class="guide-practice-feedback" role="status"></p>
       </section>
       <section class="guide-slide" data-scene="exit" hidden>
         <div class="guide-illustration" aria-hidden="true"><span class="guide-pin"><i></i><i></i><i></i><i></i></span><span class="guide-unlock">✓</span></div>
