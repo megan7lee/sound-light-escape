@@ -956,6 +956,13 @@ function showReport(retried=false){
   }
   const feedback=element('p','聲音來自振動，可以透過空氣、水或固體傳播。光會直線前進，碰到鏡面會反射。','feedback good');
   const actions=element('div',null,'actions');
+  if(state.assessments?.post?.submitted){
+    const survey=element('a','填寫遊戲後問卷','report-survey');
+    survey.href='https://docs.google.com/forms/d/e/1FAIpQLSeX7CTjb6sut2e3UHkAvJQRWRqbt8rB_0xo7fDjL82iCeAkvg/viewform';
+    survey.target='_blank';
+    survey.rel='noopener noreferrer';
+    actions.append(survey);
+  }
   if(retried){
     const status=element('p','密碼正確，練習完成。','feedback good');
     status.setAttribute('role','status');

@@ -15,6 +15,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 button:disabled{opacity:.5;cursor:default}
 button.primary{background:var(--mint);color:#142f2a;font-weight:760;border-color:transparent}
 button.primary:hover:not(:disabled){background:#d0f9e5}
+.report-survey{display:inline-flex;align-items:center;min-height:38px;padding:.36rem .59rem;border-radius:8px;background:var(--mint);color:#142f2a;font-size:.87rem;font-weight:760;text-decoration:none}
+.report-survey:hover{background:#d0f9e5}
+.report-survey:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 button[aria-pressed=true].option{border-color:var(--mint);background:#244b43}
 button[hidden],[hidden]{display:none!important}
 kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radius:4px;padding:.12rem .29rem;margin-right:.18rem}
