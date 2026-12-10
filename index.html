@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./style.css?v=student-code-hud">
   <link rel="stylesheet" href="./intro-guide.css?v=guide-controls">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=survey-prefill"></script>
+  <script type="module" src="./game.mjs?v=play-steps"></script>
   <script defer src="./intro-guide.mjs?v=local-entry"></script>
 </head>
 <body>
@@ -98,14 +98,14 @@
               <small id="student-records-note">輸入年級、兩位班級、兩位座號。四年甲班 1 號填 40101，四年乙班 8 號填 40208。</small>
             </div>
             <div class="intro-actions">
+              <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span>1</span> 觀看玩法動畫</button>
               <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
-              <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span aria-hidden="true">▶</span> 觀看玩法動畫</button>
             </div>
             <p id="boot-status" class="boot" role="status"></p>
           </div>
         </div>
-        <a id="survey-reminder" class="report-survey" href="https://docs.google.com/forms/d/e/1FAIpQLSeX7CTjb6sut2e3UHkAvJQRWRqbt8rB_0xo7fDjL82iCeAkvg/viewform" target="_blank" rel="noopener noreferrer" aria-label="下一步：填寫遊戲後問卷（另開分頁）" hidden>
-          <span>下一步</span>填寫遊戲後問卷
+        <a id="survey-reminder" class="report-survey" href="https://docs.google.com/forms/d/e/1FAIpQLSeX7CTjb6sut2e3UHkAvJQRWRqbt8rB_0xo7fDjL82iCeAkvg/viewform" target="_blank" rel="noopener noreferrer" aria-label="第 3 步：填寫遊戲後問卷（另開分頁）" hidden>
+          <span>3</span>填寫遊戲後問卷
         </a>
       </div>
       <div class="controls" id="walk-controls">

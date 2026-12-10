@@ -219,7 +219,7 @@ function updateNotebook(){
   $('notes').replaceChildren(...sections);
   $('code-preview').textContent=digits.map(([slot,digit])=>slot<state.done?digit:'·').join(' ');
   $('start-label').textContent=state.escaped?(assessmentPending('post')?'繼續後測 →':'查看成果')
-    :state.done||state.assessments?.pre?.submitted?'繼續探索 →':freshAssessmentRun()?'開始前測 →':'操控琥珀 →';
+    :state.done||state.assessments?.pre?.submitted?'繼續探索 →':freshAssessmentRun()?'2 開始前測 →':'操控琥珀 →';
   world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked,state.clues);
 }
 
