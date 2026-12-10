@@ -14,6 +14,7 @@ const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('acti
 const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form');
 const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
 const renderRecovery=$('render-recovery');
+const surveyReminder=$('survey-reminder');
 let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
@@ -80,7 +81,13 @@ try {
   }
 } catch {}
 
+function syncSurveyReminder(){
+  if(surveyReminder)surveyReminder.hidden=!(state.escaped&&state.assessments?.post?.submitted);
+}
+syncSurveyReminder();
+
 function persist(){
+  syncSurveyReminder();
   if(audioPreview||pretestPreview)return;
   try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
 }
@@ -944,16 +951,10 @@ function showReport(retried=false){
   openActivity('成功逃出寶石工坊','任務完成');
   session.canWalkAway=true;
   showExpression('happy');
-  let survey;
   if(state.assessments?.post?.submitted){
     const nextStep=element('section',null,'report-next-step');
     nextStep.append(element('h3','下一步｜填寫問卷'),
-      element('p','分享你在密室裡解謎的感受。點下方按鈕會另開 Google 表單。'));
-    survey=element('a','填寫遊戲後問卷','report-survey');
-    survey.href='https://docs.google.com/forms/d/e/1FAIpQLSeX7CTjb6sut2e3UHkAvJQRWRqbt8rB_0xo7fDjL82iCeAkvg/viewform';
-    survey.target='_blank';
-    survey.rel='noopener noreferrer';
-    nextStep.append(survey);
+      element('p','點遊戲畫面中央的橘色按鈕，到 Google 表單分享你的解謎感受。'));
     board.append(nextStep);
   }
   board.append(element('div','10 / 10','report-count'),element('p','琥珀拼起四塊銅片的數字，成功打開升降門，帶著整本觀察紀錄回到地面。'));
@@ -997,7 +998,7 @@ function showReport(retried=false){
   });
   reviewPicker.append(reviewLabel,select);
   board.append(feedback,actions,reviewPicker);
-  survey?.focus({preventScroll:true});
+  if(surveyReminder&&!surveyReminder.hidden)surveyReminder.focus({preventScroll:true});
 }
 const exitInput=$('exit-code'), exitFeedback=$('exit-feedback');
 const codeCells=Array.from($('code-cells').children);
