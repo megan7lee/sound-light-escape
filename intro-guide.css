@@ -10,6 +10,15 @@
 .guide-slide p{max-width:36em;color:#f1e2d7;font-size:.94rem}
 .guide-footer{border-top:1px solid #6b5146;padding-top:.58rem;color:var(--muted);font-size:.84rem}
 .guide-footer button,.guide-header button{min-height:36px;padding:.3rem .54rem;font-size:.84rem}
+.guide-flow{list-style:none;counter-reset:guide-flow;display:grid;gap:.35rem;margin:.55rem 0 0;padding:0}
+.guide-flow li{counter-increment:guide-flow;display:grid;grid-template-columns:1.6rem 1fr;column-gap:.6rem;padding:.4rem .55rem;border:1px solid #6b5146;border-radius:8px;background:#302329;line-height:1.42;animation:guide-flow-highlight 4s ease-in-out both;animation-play-state:paused}
+.guide-flow li::before{content:counter(guide-flow);grid-row:1 / span 2;align-self:start;text-align:center;border-radius:6px;background:#ffb477;color:#301b17;font-weight:750}
+.guide-flow li span{grid-column:2;color:var(--paper);font-size:.87rem}
+.guide-flow li:nth-child(2){animation-delay:4s}
+.guide-flow li:nth-child(3){animation-delay:8s}
+#intro-guide[data-playing=true] .guide-flow li{animation-play-state:running}
+@keyframes guide-flow-highlight{15%,85%{border-color:var(--amber);background:#3d2a28}}
+@media(prefers-reduced-motion:reduce){.guide-flow li{animation:none}}
 .guide-illustration{
   position:relative;overflow:hidden;display:grid;place-items:center;isolation:isolate;
   height:clamp(90px,25dvh,155px);border:1px solid #765747;border-radius:10px;

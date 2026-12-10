@@ -7,10 +7,10 @@
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=student-code-hud">
-  <link rel="stylesheet" href="./intro-guide.css?v=guide-controls">
+  <link rel="stylesheet" href="./intro-guide.css?v=guide-flow">
   <script defer src="./vendor/babylon.js"></script>
   <script type="module" src="./game.mjs?v=play-steps"></script>
-  <script defer src="./intro-guide.mjs?v=local-entry"></script>
+  <script defer src="./intro-guide.mjs?v=guide-flow"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -139,10 +139,18 @@
   <dialog id="intro-guide" aria-labelledby="intro-guide-title">
     <div class="guide-content">
       <header class="guide-header">
-        <h2 id="intro-guide-title">出發前，學會這五步</h2>
+        <h2 id="intro-guide-title">《聲光密室》玩法說明</h2>
         <button id="close-intro-guide" type="button" autofocus>返回首頁</button>
       </header>
-      <section class="guide-slide" data-scene="walk">
+      <section class="guide-slide" data-scene="flow" data-duration="13500">
+        <h3>從開始到破關</h3>
+        <ol class="guide-flow">
+          <li><strong>先看玩法動畫</strong><span>先學怎麼走路、找線索和操作機關。</span></li>
+          <li><strong>輸入代碼，開始前測</strong><span>回首頁輸入五位數學生代碼，例如 40101，再點「2 開始前測」。交卷後就能進入密室。</span></li>
+          <li><strong>破關後填寫問卷</strong><span>解開十關、走到戶外並交完後測，再點「3 填寫遊戲後問卷」。問卷會帶入你的學生代碼。</span></li>
+        </ol>
+      </section>
+      <section class="guide-slide" data-scene="walk" hidden>
         <div class="guide-illustration" aria-hidden="true">
           <span class="guide-door">01</span><span class="guide-avatar">琥珀</span>
           <span class="guide-keys"><kbd>W ↑</kbd><kbd>A ←</kbd><kbd>S ↓</kbd><kbd>D →</kbd></span>
@@ -179,7 +187,7 @@
       <section class="guide-slide" data-scene="exit" hidden>
         <div class="guide-illustration" aria-hidden="true"><span class="guide-pin"><i></i><i></i><i></i><i></i></span><span class="guide-unlock">✓</span></div>
         <h3>集齊密碼，走到戶外</h3>
-        <p>解開十關，留意四張出口密碼。到升降井輸入四位數，再操控琥珀走到戶外完成後測。</p>
+        <p>解開十關，留意四張出口密碼。到升降井輸入四位數，再操控琥珀走到戶外。交完後測後，點橘色的「3 填寫遊戲後問卷」。</p>
       </section>
       <div class="guide-footer">
         <span id="intro-guide-step" aria-live="polite"></span>

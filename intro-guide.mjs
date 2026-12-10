@@ -44,7 +44,7 @@ function render(){
     if(index<slides.length-1)index++;
     else{playing=false;finished=true;}
     render();
-  },slideDuration);
+  },Number(slides[index].dataset.duration)||slideDuration);
 }
 
 launch.addEventListener('click',()=>{
