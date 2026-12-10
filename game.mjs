@@ -1081,7 +1081,7 @@ function use(){
       openActivity('先在房裡找線索','工作臺');
       showExpression('thinking');
       const actions=element('div',null,'actions');
-      actions.append(button('回去找線索',closeActivity,'primary'));
+      actions.append(interactionButton('回去找線索',closeActivity,'primary'));
       board.append(element('p','琥珀還沒讀到這間房的紀錄。轉身找一找，走到紙條旁按 E。','room-story'),actions);
       actions.firstChild.focus();
     }else showLab(target);
