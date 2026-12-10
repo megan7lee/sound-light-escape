@@ -16,6 +16,7 @@ const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form
 const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
 const renderRecovery=$('render-recovery');
 const surveyReminder=$('survey-reminder');
+const surveyFormUrl=surveyReminder?.href;
 let assessmentPhase=null, confirmingBlanks=false;
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
@@ -83,7 +84,16 @@ try {
 } catch {}
 
 function syncSurveyReminder(){
-  if(surveyReminder)surveyReminder.hidden=!(state.escaped&&state.assessments?.post?.submitted);
+  if(!surveyReminder)return;
+  const ready=Boolean(state.escaped&&state.assessments?.post?.submitted);
+  surveyReminder.hidden=!ready;
+  const code=state.classRun?.studentCode;
+  const surveyUrl=new URL(surveyFormUrl);
+  if(ready&&/^4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$/.test(code)){
+    surveyUrl.searchParams.set('usp','pp_url');
+    surveyUrl.searchParams.set('entry.1017435820',code);
+  }
+  surveyReminder.href=surveyUrl.href;
 }
 function syncStudentCode(){
   if(!studentCodeHud||!studentCodeDisplay)return;
@@ -963,7 +973,7 @@ function showReport(retried=false){
   if(state.assessments?.post?.submitted){
     const nextStep=element('section',null,'report-next-step');
     nextStep.append(element('h3','下一步｜填寫問卷'),
-      element('p','點遊戲畫面中央的橘色按鈕，到 Google 表單分享你的解謎感受。'));
+      element('p','點遊戲畫面中央的橘色按鈕。問卷會先填好這一輪的學生代碼，請確認後再作答。'));
     board.append(nextStep);
   }
   board.append(element('div','10 / 10','report-count'),element('p','琥珀拼起四塊銅片的數字，成功打開升降門，帶著整本觀察紀錄回到地面。'));
