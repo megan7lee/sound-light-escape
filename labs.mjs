@@ -1,4 +1,4 @@
-import { curriculum } from './curriculum.mjs?v=gem-count';
+import { curriculum } from './curriculum.mjs?v=tablet-controls';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
 export const soundSpeeds={air:343,water:1480,wood:3800};
@@ -116,7 +116,7 @@ export const labs=[
   {
     name:'小孔排成一線', group:'光線', concept:'光沿直線前進',
     instruction:'移動三張紙板的小孔。讓光線穿過所有小孔，照到白屏。',
-    hint:'上下拖動孔板，讓三個小孔和光源都在同一高度。',
+    hint:'用上下箭頭、滑桿或拖動孔板，讓三個小孔和光源都在同一高度。',
     initial:{slots:[17,80,32]},
     sliders:[['紙板一',0,100,1],['紙板二',0,100,1],['紙板三',0,100,1]],
     feedback:s=>s.slots.every(v=>Math.abs(v-50)<=5)?'光穿過三個孔，白屏亮了。':'光被其中一張紙板擋住，白屏的對應位置出現影子。',

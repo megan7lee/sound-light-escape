@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=gem-count';
-import { story } from './story.mjs?v=gem-count';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=gem-count';
+import { labs, drawLab } from './labs.mjs?v=tablet-controls';
+import { story } from './story.mjs?v=tablet-controls';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=tablet-controls';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
@@ -733,26 +733,49 @@ function showLab(index){
   const mirrorChoices=element('div',null,'lab-controls');
   session.mechanismLocked=mirrorLab;
   bench.reset();
-  const feedback=element('p',bench.well?'選一件桌上的器材，拖進桌面的金框。':'拖曳桌上的器材，觀察它的變化。','feedback');
+  const feedback=element('p',bench.well?'點選器材測試，也可以把它拖進金框。':'調整器材，觀察牆上的變化。','feedback');
   feedback.setAttribute('role','status');
   const actions=element('div',null,'actions');
-  const keyboard=element('details',null,'bench-keyboard');
-  keyboard.hidden=mirrorLab;
-  keyboard.name='bench-extra';
-  keyboard.append(element('summary','鍵盤操作'));
-  const shortcuts=element('div',null,'lab-controls');
-  bench.pieces.forEach((piece,i)=>{
+  const tools=element('section',null,'bench-tools');
+  tools.setAttribute('aria-label',bench.well?'器材測試':'器材調整');
+  tools.hidden=mirrorLab;
+  if(!bench.well){
+    tools.append(element('h4',index===5?'調整三張孔板':'調整鏡面'));
+  }
+  const controls=bench.pieces.map((piece,i)=>{
     if(piece.axis==='place'||piece.axis==='preset'){
-      shortcuts.append(button(piece.axis==='place'?'移動'+piece.label:piece.label,()=>world.keyboardPart(index,i,0)));
-    }else{
-      const label=element('span',piece.label);
-      const minus=button('−',()=>world.keyboardPart(index,i,-3)),plus=button('+',()=>world.keyboardPart(index,i,3));
-      minus.setAttribute('aria-label',piece.label+' 減少');
-      plus.setAttribute('aria-label',piece.label+' 增加');
-      shortcuts.append(label,minus,plus);
+      const option=button(piece.label,()=>world.adjustPart(index,i),'option');
+      tools.append(option);
+      return ()=>{
+        if(piece.axis==='place')option.setAttribute('aria-pressed',String(bench.data.mode===piece.value));
+      };
     }
+    const [name,min,max,step]=lab.sliders[piece.value];
+    const vertical=piece.axis==='y';
+    const row=element('div',null,'bench-adjust');
+    const label=element('label',name);
+    const slider=element('input');
+    slider.id=`bench-adjust-${i}`;
+    label.htmlFor=slider.id;
+    slider.type='range';
+    slider.min=min;
+    slider.max=max;
+    slider.step=step;
+    slider.addEventListener('input',()=>world.adjustPart(index,i,vertical?max-Number(slider.value):Number(slider.value)));
+    const smaller=button(vertical?'↓':'−',()=>world.adjustPart(index,i,bench.data.slots[piece.value]+(vertical?5:-1)));
+    const larger=button(vertical?'↑':'+',()=>world.adjustPart(index,i,bench.data.slots[piece.value]+(vertical?-5:1)));
+    smaller.setAttribute('aria-label',name+(vertical?' 降低':' 減少角度'));
+    larger.setAttribute('aria-label',name+(vertical?' 升高':' 增加角度'));
+    row.append(label,smaller,slider,larger);
+    tools.append(row);
+    return ()=>{
+      const value=bench.data.slots[piece.value];
+      slider.value=vertical?max-value:value;
+      smaller.disabled=vertical?value>=max:value<=min;
+      larger.disabled=vertical?value<=min:value>=max;
+    };
   });
-  keyboard.append(shortcuts);
+  tools.classList.toggle('bench-tools-options',Boolean(bench.well));
   function notify(text,kind=''){
     feedback.className='feedback '+kind;
     if(feedback.textContent!==text)feedback.textContent=text;
@@ -769,7 +792,7 @@ function showLab(index){
   });
   const check=interactionButton('檢查機關',()=>{
     if(mirrorPhase==='predict'){
-      if(mirrorSelection===null){notify('請先選一個預測，再按 E 確認。','bad');return;}
+      if(mirrorSelection===null){notify('請先選一個預測，再點「確認預測」。','bad');return;}
       if(run){
         run.attempt.checks++;
         run.attempt.firstCorrect??=mirrorSelection===0;
@@ -778,7 +801,7 @@ function showLab(index){
       mirrorPhase='observe';
       session.mechanismLocked=false;
       mirrorChoices.hidden=true;
-      keyboard.hidden=false;
+      tools.hidden=false;
       check.lastChild.textContent='確認觀察';
       updateObjective();
       showExpression('discovery');
@@ -795,8 +818,7 @@ function showLab(index){
       }
       mirrorPhase='explain';
       session.mechanismLocked=true;
-      keyboard.hidden=true;
-      keyboard.open=false;
+      tools.hidden=true;
       check.lastChild.textContent='確認解釋';
       updateObjective();
       showMirrorChoices([
@@ -809,7 +831,7 @@ function showLab(index){
       return;
     }
     if(mirrorPhase==='explain'&&mirrorSelection===null){
-      notify('請先選出一個解釋，再按 E 確認。','bad');return;
+      notify('請先選出一個解釋，再點「確認解釋」。','bad');return;
     }
     const task=lab.tasks?.[taskIndex];
     const correct=mirrorPhase==='explain'?mirrorSelection===1:task?bench.data.mode===task[0]:lab.result.test(bench.data);
@@ -865,7 +887,7 @@ function showLab(index){
     storyNext.textContent=audioPreview?'可以重試，交替聽聽兩種答題音效和背景音。':
       episode.clear+' 按 E 回到走動模式，也可以直接按方向鍵或 WASD。';
     storyNext.hidden=false;
-    keyboard.hidden=true;
+    tools.hidden=true;
     const departure=session.fromReport?'返回成果':review?'走出這間密室':index===9?'走向升降井':'走向下一間';
     actions.replaceChildren(audioPreview?interactionButton('再試一次',()=>showLab(index),'primary'):
       interactionButton(departure,leaveActivity,'primary'));
@@ -878,6 +900,7 @@ function showLab(index){
     graph.setAttribute('role','img');
   }
   function updateGraph(){
+    controls.forEach(sync=>sync());
     if(mediumLab){
       const {mode,transmission}=bench.data;
       const label=lab.choice.options[mode]?.label;
@@ -897,7 +920,7 @@ function showLab(index){
       if(sound){notify('');stopTone();}
       return;
     }
-    notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再按 E 檢查。':lab.feedback(bench.data));
+    notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再點「檢查機關」。':lab.feedback(bench.data));
     if(sound)playTone(lab.audio?.[bench.data.mode],{experiment:true});
   };
   session.observeTransmission=arrived=>{
@@ -933,7 +956,7 @@ function showLab(index){
       const option=button(label,()=>{
         mirrorSelection=choice;
         for(const item of mirrorChoices.children)item.setAttribute('aria-pressed',String(item===option));
-        notify(mirrorPhase==='predict'?'已選擇。按 E 確認預測。':'已選擇。按 E 確認解釋。');
+        notify(mirrorPhase==='predict'?'已選擇。請確認預測。':'已選擇。請確認解釋。');
       },'option');
       option.setAttribute('aria-pressed','false');
       return option;
@@ -953,8 +976,9 @@ function showLab(index){
     notify('先看黃色與藍色的光從哪裡出發，再選一個預測。');
     board.append(mirrorChoices);
   }
+  board.append(tools,actions);
   if(graph)board.append(graph);
-  board.append(feedback,storyNext,actions,narrative,keyboard);
+  board.append(feedback,storyNext,narrative);
   updateGraph();
 }
 

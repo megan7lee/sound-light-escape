@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=gem-count';
+import { createBenches } from './bench.mjs?v=clear-tools';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -624,13 +624,13 @@ export function createWorld(canvas, markers, lessons, event) {
     rest:avatar.rest,
     inspect, beginPart,movePart,endPart,
     bench(index){return benches[index];},
-    keyboardPart(index,part,delta){
+    adjustPart(index,part,value){
       if(inspection!==index)return;
       const bench=workData(),piece=bench.pieces[part];
       if(!piece)return;
       if(piece.axis==='place')bench.place(piece);
       else if(piece.axis==='preset')bench.preset(piece);
-      else bench.slot(piece,bench.data.slots[piece.value]+delta);
+      else bench.slot(piece,value);
       reachFor(piece,piece.axis==='place');
       event.mechanism(index,piece.axis==='place');
     },
