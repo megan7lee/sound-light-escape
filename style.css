@@ -75,8 +75,6 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 #student-records small{color:var(--muted);font-size:.76rem}
 .intro:has(#student-records:not([hidden])){overflow:auto}
 .controls{display:flex;gap:.5rem;justify-content:space-between;align-items:center;padding:.62rem .72rem;color:var(--muted);font-size:.78rem}
-.move-buttons{display:flex;gap:.32rem;touch-action:none}
-.move-buttons button{width:37px;height:37px;min-height:37px;padding:0;touch-action:none;user-select:none}
 .notebook{padding:1rem}
 .progress-head{display:flex;align-items:center;justify-content:space-between}
 .progress-head h2{font-size:1.18rem;letter-spacing:.06em}
@@ -247,8 +245,6 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
   .code-box{grid-column:1;grid-row:5;margin:0;padding:0;border:0;font-size:.73rem;justify-content:start}
   .practice-lock{grid-column:2;grid-row:4 / span 2;margin:0;min-height:33px;padding:.16rem .42rem;font-size:.75rem}
   .controls{padding:.2rem .35rem}
-  .move-buttons{gap:.23rem}
-  .move-buttons button{width:32px;height:32px;min-height:32px}
 }
 @media(max-width:580px){
   .mast{min-height:0;gap:.17rem;width:calc(100% - .8rem);padding:.28rem 0}
@@ -313,7 +309,6 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 }
 .notes .room-review-button:hover,.notes .room-review-button:focus-visible{background:#263e39;border-color:#658779}
 @media (pointer:coarse){
-  .move-buttons button{min-width:44px;min-height:44px}
   .world-actions #use,.bench-head button,.bench-controls .actions button,.bench-controls .lab-controls button{min-height:44px}
   #lock-view{display:none}
 }
@@ -333,3 +328,20 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
   border:1px solid #876a59;border-radius:7px;padding:.2rem .45rem
 }
 .report-review select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+.field-controls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.walk-stick{position:absolute;left:14px;bottom:14px;width:110px;aspect-ratio:1;display:grid;place-items:center;
+  border:2px solid #cde6d3a8;border-radius:50%;background:#1b2526bf;pointer-events:auto;
+  touch-action:none;user-select:none;cursor:grab}
+.walk-stick:active{cursor:grabbing}
+.walk-stick-knob{width:48%;aspect-ratio:1;border-radius:50%;background:#b7ecd3;border:3px solid #d7fae8;
+  transform:translate(var(--stick-x,0),var(--stick-y,0));pointer-events:none}
+#clue-prompt{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);min-height:44px;
+  padding:.53rem .9rem;white-space:nowrap;background:#fee5aa;color:#2c211c;border-color:#fff2d0;
+  box-shadow:0 4px 18px #0e090dc0;font-weight:750;pointer-events:auto;touch-action:none}
+#clue-prompt kbd{border-color:#7b5a43}
+@media (max-height:540px){.walk-stick{width:86px;left:9px;bottom:9px}#clue-prompt{bottom:76px}}
+
+.screen:has(.walk-stick:not([hidden])) .avatar-mood{left:134px}
+.screen:has(#clue-prompt:not([hidden])) #use{visibility:hidden}
+@media (max-height:540px){.screen:has(.walk-stick:not([hidden])) .avatar-mood{left:108px}}

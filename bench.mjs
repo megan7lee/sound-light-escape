@@ -1,5 +1,6 @@
+import { createJewelMirrors } from './jewel-mirrors.mjs';
 import { createPropModels } from './props.mjs?v=themed-tools';
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=gem-count';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=clear-tools';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -79,6 +80,10 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         width:raisedScreen?2.54:2.45,height:.69
       },scene);
       screen.position.set(x,raisedScreen?1.78:1.67,raisedScreen?-2.29:-2.51);
+      if(choice?.kind==='mirrors'){
+        screen.position.set(x,1.78,-2.62);
+        screen.scaling.set(.8,.72,1);
+      }
       screen.rotation.set(Math.PI*.055,Math.PI,0);
       const display=new B.StandardMaterial('觀測屏',scene);
       const texture=new B.DynamicTexture('波形',{width:1240,height:340},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
@@ -94,7 +99,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
 
     let well=null;
     if(toolbox){
-      well=joint(toolbox.well,.04,1.11,darkCabinet?-1.98:-1.84);
+      well=joint(toolbox.well,.04,1.11,darkCabinet?-1.98:choice?.kind==='mirrors'?-1.48:-1.84);
       localBox(well,'插槽底座',0,-.055,0,.59,.047,.38,wood);
       const rimHeight=darkCabinet?-.031:-.019;
       for(const side of [-1,1])localBox(well,'發光卡槽',side*.285,rimHeight,0,.022,.018,.38,amber);
@@ -197,17 +202,8 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             lampIndicator.material=lit?green:standby;
           };
         }else if(choice.kind==='mirrors'){
-          const mirrors=[-1,1].map(side=>{
-            const jointNode=joint('可轉動鏡面',0,1.14,-2.22);
-            localBox(jointNode,'鏡框',0,.17,.245,.079,.36,.49,edge);
-            localBox(jointNode,'亮面',-side*.046,.17,.245,.019,.31,.43,reflectionMat);
-            return jointNode;
-          });
-          cyl('中央寶石',0,1.17,-1.99,.13,.17,amber);
-          show=()=>{
-            const half=Number(data.mode||90)*Math.PI/360;
-            mirrors.forEach((mount,i)=>{mount.rotation.y=i===0?-half:half;});
-          };
+          const rotateMirrors=createJewelMirrors(B,scene,x,edge,amber,makeBox);
+          show=()=>rotateMirrors(Number(data.mode||90));
         }
         let started=0,lastDraw=0;
         effect=animate=>{

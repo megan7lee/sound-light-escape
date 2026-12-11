@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs, drawLab } from './labs.mjs?v=tablet-controls';
 import { story } from './story.mjs?v=tablet-controls';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=tablet-controls';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=thumb-joystick';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
@@ -55,7 +55,10 @@ try{
 if(volumePercent>0)lastAudibleVolume=volumePercent;
 const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
-const held=new Set(), touch=new Map();
+const held=new Set();
+const stick=$('walk-stick'), cluePrompt=$('clue-prompt');
+const stickDirection={forward:0,strafe:0};
+let stickPointer;
 let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
 let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, fireworksActive=false;
 let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
@@ -256,6 +259,7 @@ function onPosition(position){
   }
   nearby=atTarget(position);
   $('use').disabled=nearby===null;
+  cluePrompt.hidden=!playing||nearby!=='clue';
   const target=state.done<10?labs[state.done].name:'出口';
   const next=state.done<10?stations[state.done]:exitPoint;
   const room=roomAt(position.x);
@@ -270,15 +274,15 @@ function onPosition(position){
   const label=nearby==='clue'?'讀線索':'互動';
   if($('use-label').textContent!==label)$('use-label').textContent=label;
   if(nearby==='clue'){
-    announce('靠近師傅留下的紀錄。按 E 閱讀。');
+    announce('靠近師傅留下的紀錄。按 E 或點「讀線索」。');
     return;
   }
   if(room===state.done+1&&room<11&&!state.clues.includes(room-1)){
-    announce('先在房裡找師傅的紀錄。走到紙條旁，再按 E 閱讀。');
+    announce('先在房裡找師傅的紀錄。走到紙條旁，再按 E 或點「讀線索」。');
     return;
   }
   if(state.exitUnlocked&&room===11&&(!state.escaped||replayingExit)){
-    announce(isOutdoors(position.x)?'沿戶外步道再往前走幾步。':'用 WASD 或方向鍵穿過升降門，沿石坡走到戶外。');return;
+    announce(isOutdoors(position.x)?'沿戶外步道再往前走幾步。':'用搖桿、WASD 或方向鍵穿過升降門，沿石坡走到戶外。');return;
   }
   if(state.escaped&&room===11){
     announce(isOutdoors(position.x)?'琥珀已回到戶外。':'工坊已解鎖。靠近密碼鎖按 E 可以重看成果。');return;
@@ -388,11 +392,15 @@ document.addEventListener('visibilitychange',markActivity);
 document.addEventListener('pointerdown',markActivity);
 
 function clearMoves(){
-  held.clear();touch.clear();
+  held.clear();
+  releaseStick();
 }
 function setMotion(){
   const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open&&renderRecovery.hidden;
   world?.active(open);
+  stick.hidden=!open;
+  cluePrompt.hidden=!open||nearby!=='clue';
+  if(!open)releaseStick();
 }
 function resumeBackground(){
   setBackgroundPlaying((backgroundStarted||guideOpen)&&!document.hidden);
@@ -425,7 +433,11 @@ function openActivity(title,tag,index=null){
 }
 function closeActivity(){
   if(!session)return;
-  if(draggingPart)world.endPart(0,0,true);
+  if(draggingPart){
+    world.endPart(0,0,true);
+    if(portraitPointer&&cameraCanvas.hasPointerCapture(portraitPointer.id))cameraCanvas.releasePointerCapture(portraitPointer.id);
+    portraitPointer=undefined;
+  }
   session=null;draggingPart=false;
   renderRoomTime();
   activity.hidden=true;
@@ -1147,6 +1159,7 @@ function use(){
   }
 }
 $('use').onclick=use;
+cluePrompt.onclick=use;
 function freshAssessmentRun(){
   return !audioPreview&&(Boolean(state.assessments)||(!state.done&&!state.clues.length&&!Object.keys(state.roomTimes).length));
 }
@@ -1390,18 +1403,44 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>held.delete(e.code));
 window.addEventListener('blur',clearMoves);
-for(const b of document.querySelectorAll('[data-move]')){
-  b.addEventListener('pointerdown',e=>{
-    if(!playing||session||resetDialog.open)return;
-    e.preventDefault();b.setPointerCapture(e.pointerId);touch.set(e.pointerId,b.dataset.move);
-  });
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,e=>touch.delete(e.pointerId));
+function releaseStick(){
+  const pointer=stickPointer;
+  stickPointer=undefined;
+  if(pointer!==undefined&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
+  stickDirection.forward=0;stickDirection.strafe=0;
+  stick.style.removeProperty('--stick-x');stick.style.removeProperty('--stick-y');
+}
+function steerStick(event){
+  const {left,top,width,height}=stick.getBoundingClientRect();
+  const x=event.clientX-left-width/2,y=event.clientY-top-height/2;
+  const magnitude=Math.hypot(x,y), radius=width*.28;
+  const distance=Math.min(magnitude,radius);
+  const ratio=magnitude?distance/magnitude:0;
+  stick.style.setProperty('--stick-x',x*ratio+'px');
+  stick.style.setProperty('--stick-y',y*ratio+'px');
+  const strength=Math.max(0,(distance/radius-.16)/.84);
+  stickDirection.strafe=magnitude?x/magnitude*strength:0;
+  stickDirection.forward=magnitude?-y/magnitude*strength:0;
+}
+stick.addEventListener('pointerdown',event=>{
+  if(stick.hidden||stickPointer!==undefined||event.button!==0)return;
+  event.preventDefault();
+  stickPointer=event.pointerId;
+  stick.setPointerCapture(event.pointerId);
+  steerStick(event);
+});
+stick.addEventListener('pointermove',event=>{
+  if(stickPointer===event.pointerId)steerStick(event);
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture']){
+  stick.addEventListener(name,event=>{if(stickPointer===event.pointerId)releaseStick();});
 }
 cameraCanvas.addEventListener('pointerdown',e=>{
-  if(!playing||document.pointerLockElement||resetDialog.open||!e.isPrimary||e.button!==0)return;
+  if(!playing||document.pointerLockElement||resetDialog.open||portraitPointer||draggingPart||e.button!==0)return;
   if(session){
     if(session.index!==null&&!session.complete&&!session.mechanismLocked&&world.beginPart(e.clientX,e.clientY)){
       draggingPart=true;
+      portraitPointer={id:e.pointerId};
       cameraCanvas.setPointerCapture(e.pointerId);
       e.preventDefault();
     }
@@ -1412,18 +1451,19 @@ cameraCanvas.addEventListener('pointerdown',e=>{
 });
 cameraCanvas.addEventListener('pointermove',e=>{
   if(!playing||document.pointerLockElement||resetDialog.open)return;
+  if(portraitPointer?.id!==e.pointerId)return;
   if(session){
     if(draggingPart)markActivity();
     if(session.index!==null&&!session.complete&&!session.mechanismLocked)world.movePart(e.clientX,e.clientY);
     return;
   }
-  if(portraitPointer?.id!==e.pointerId)return;
   markActivity();
   world.look(e.clientX-portraitPointer.x,e.clientY-portraitPointer.y);
   portraitPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
 });
 for(const name of ['pointerup','pointercancel','lostpointercapture']){
   cameraCanvas.addEventListener(name,e=>{
+    if(portraitPointer?.id!==e.pointerId)return;
     if(draggingPart)world.endPart(e.clientX,e.clientY,name!=='pointerup');
     draggingPart=false;
     portraitPointer=undefined;
@@ -1448,7 +1488,13 @@ if(pretestPreview){
 }
 try{
   world=createWorld(cameraCanvas,$('markers'),labs,{
-    moves:()=>new Set([...held].map(k=>controls[k]).concat([...touch.values()])),
+    moves:()=>{
+      const keys=new Set([...held].map(key=>controls[key]));
+      return {
+        forward:Number(keys.has('forward'))-Number(keys.has('back'))+stickDirection.forward,
+        strafe:Number(keys.has('right'))-Number(keys.has('left'))+stickDirection.strafe
+      };
+    },
     position:onPosition,
     renderConnection:available=>setRenderRecovery(!available),
     mechanism(index,sound){if(session?.index===index&&!session.complete)session.onChange(sound);},

@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=clear-tools';
+import { createBenches } from './bench.mjs?v=live-mirrors';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const cluePoints=stations.map(({x},i)=>({
@@ -537,6 +537,10 @@ export function createWorld(canvas, markers, lessons, event) {
       }else if(inspection===5){
         // 看清琥珀的手與穿過孔板的光束。
         camera.position.set(x+.16,narrow?4.52:3.92,narrow?.98:.46);
+      }else if(inspection===9){
+        camera.position.set(x+.04,narrow?2.10:1.96,narrow?.56:.25);
+        camera.setTarget(vec(x,1.38,-1.89));
+        return;
       }else camera.position.set(x+.37,narrow?3.47:2.9,narrow?1.36:.79);
       camera.setTarget(vec(x,1.29,-1.78));
       return;
@@ -556,9 +560,7 @@ export function createWorld(canvas, markers, lessons, event) {
     const dt=Math.min(.04,engine.getDeltaTime()/1000);
     const previousX=player.x,previousZ=player.z;
     if(active){
-      const keys=event.moves();
-      const forward=Number(keys.has('forward'))-Number(keys.has('back'));
-      const strafe=Number(keys.has('right'))-Number(keys.has('left'));
+      const {forward,strafe}=event.moves();
       const stride=3.4*dt/Math.max(1,Math.hypot(forward,strafe));
       const x=clamp(player.x+(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*stride,-4.03,passage.endX);
       const z=clamp(player.z+(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*stride,isOutdoors(player.x)?-2.55:-.99,2.78);
@@ -574,8 +576,8 @@ export function createWorld(canvas, markers, lessons, event) {
       if(observation===true)event.mechanism(inspection,false);
       else if(observation)event.transmission(inspection,observation==='arrived');
       const target=reach&&(drag||performance.now()<reachUntil)?reach:null;
-      const standingX=inspection===3?x+1.42:x+.96;
-      const px=target?clamp(target.x+.20,x-1.13,x+1.22):standingX;
+      const standingX=x+(inspection===3||inspection===9?1.42:.96);
+      const px=target&&inspection!==9?clamp(target.x+.20,x-1.13,x+1.22):standingX;
       const pz=target?(inspection===5?-1.06:-1.20):-.97;
       const dx=px-player.x,dz=pz-player.z;
       const step=Math.min(1,dt*(target?8:3.5)/Math.max(.005,Math.hypot(dx,dz)));

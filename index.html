@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=tablet-gestures">
+  <link rel="stylesheet" href="./style.css?v=thumb-joystick">
   <link rel="stylesheet" href="./intro-guide.css?v=guide-practice">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=tablet-controls"></script>
+  <script type="module" src="./game.mjs?v=thumb-joystick"></script>
   <script defer src="./intro-guide.mjs?v=guide-practice"></script>
 </head>
 <body>
@@ -32,7 +32,7 @@
   <main class="wrap layout">
     <section class="stage" aria-label="第三人稱工坊">
       <div class="screen" id="screen">
-        <canvas id="world" tabindex="0" aria-label="用 WASD 或方向鍵操控琥珀，拖曳轉動鏡頭"></canvas>
+        <canvas id="world" tabindex="0" aria-label="用左下角搖桿、WASD 或方向鍵移動琥珀，拖曳畫面轉動鏡頭"></canvas>
         <div class="orientation"><span class="live-dot"></span><span id="location">寶石工坊 · 入口</span></div>
         <div class="game-timers" id="game-timers" hidden>
           <div class="room-timer" id="room-timer" hidden>
@@ -56,6 +56,12 @@
         <div class="avatar-mood" id="avatar-mood" hidden>
           <canvas id="avatar-portrait" width="128" height="128" aria-hidden="true"></canvas>
           <span id="avatar-expression">琥珀 · 專注</span>
+        </div>
+        <div class="field-controls">
+          <div id="walk-stick" class="walk-stick" role="group" aria-label="移動搖桿，按住圓盤往任意方向推" hidden>
+            <span class="walk-stick-knob" aria-hidden="true"></span>
+          </div>
+          <button id="clue-prompt" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd> 讀線索</button>
         </div>
         <div class="world-actions" id="world-actions">
           <button id="lock-view" type="button" title="按 Esc 離開滑鼠視角">滑鼠視角</button>
@@ -111,10 +117,8 @@
         </a>
       </div>
       <div class="controls" id="walk-controls">
-        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 操控琥珀 <span class="dot-separator">·</span> 拖曳轉動鏡頭</p>
-        <div class="move-buttons" aria-label="移動按鈕">
-          <button data-move="left" aria-label="左移">←</button><button data-move="forward" aria-label="前進">↑</button><button data-move="back" aria-label="後退">↓</button><button data-move="right" aria-label="右移">→</button>
-        </div>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 操控琥珀 <span class="dot-separator">·</span> 推搖桿移動 <span class="dot-separator">·</span> 拖曳轉動鏡頭</p>
+
       </div>
     </section>
     <section class="bench-controls" id="bench-controls" aria-labelledby="activity-title" hidden>
