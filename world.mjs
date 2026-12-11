@@ -2,9 +2,6 @@ import { createApprentice } from './apprentice.mjs?v=reflection-flow';
 import { createBenches } from './bench.mjs?v=joined-mirrors';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
-export const cluePoints=stations.map(({x},i)=>({
-  x:x+[.64,-.74,.08,.77,-.50,.70,-.68,.50,-.37,.63][i],z:2.12
-}));
 export const entryGate=.35;
 export const roomGates=stations.map(({x})=>x+1.65);
 export const roomAt=x=>x<entryGate?0:(roomGates.findIndex(gate=>x<gate)+1||11);
@@ -278,6 +275,10 @@ export function createWorld(canvas, markers, lessons, event) {
     box('器材桌背',x,1.11,-2.67,2.9,.62,.55,dado);
     box('器材桌面',x,.89,-1.99,2.7,.15,1.4,wood);
     box('黃銅桌緣',x,.91,-1.276,2.72,.1,.055,edge);
+    box('師傅的紀錄',x-1.04,.835,-1.27,.26,.17,.022,enamel);
+    for(let row=0;row<3;row++){
+      box('字條筆跡',x-1.04,.875-row*.038,-1.255,.16-row*.018,.009,.006,dado);
+    }
     box('器材抽屜',x,.54,-2.61,2.55,.6,.35,dado);
     for(const side of [-1,1]){
       box('桌腳',x+side*1.20,.42,-1.49,.12,.84,.13,frame);
@@ -326,19 +327,6 @@ export function createWorld(canvas, markers, lessons, event) {
   liftSign.rotation.y=Math.PI/2;
   box('門把',36.49,1.24,.64,.11,.23,.10,edge).parent=gate;
   const gateLight=box('出口狀態',36.48,1.79,.91,.08,.15,.18,standby);
-
-  const clueLights=cluePoints.map(({x,z})=>{
-    const ledge=box('線索木台',x,.98,z+.25,.66,.085,.54,wood);
-    ledge.rotation.y=.05;
-    box('線索木台底座',x,.49,z+.39,.31,.91,.26,frame);
-    box('線索記事板',x,1.028,z+.28,.45,.04,.34,edge).rotation.y=.12;
-    const paper=box('師傅的紀錄',x,1.054,z+.28,.39,.024,.28,enamel);
-    paper.rotation.y=.12;
-    for(let i=0;i<3;i++){
-      box('字條筆跡',x-.012,1.068,z+.22+i*.055,.24-i*.036,.006,.011,dado).rotation.y=.12;
-    }
-    return box('刻紋指示',x,1.19,z+.45,.095,.16,.065,amber);
-  });
 
   const avatar=createApprentice(B,scene);
   const player=avatar.position;
@@ -634,9 +622,8 @@ export function createWorld(canvas, markers, lessons, event) {
     },
     look(dx,dy){yaw+=dx*.0048;elevation=clamp(elevation+dy*.0035,.17,.65);},
     active(value){active=value;},
-    status(next,finished,exitUnlocked=false,clues=[]){
+    status(next,finished,exitUnlocked=false){
       current=next;solved=finished;gateUnlocked=exitUnlocked;
-      clueLights.forEach((lamp,i)=>{lamp.material=clues.includes(i)?green:amber;});
       lights.forEach((light,i)=>{light.material=solved.includes(i)?green:i===current?amber:standby;anchors[i].node.classList.toggle('done',solved.includes(i));});
       roomDoors.forEach(({indicator},i)=>{indicator.material=solved.includes(i)?green:i===current?amber:standby;});
       gateLight.material=gateUnlocked?green:current===10?amber:standby;

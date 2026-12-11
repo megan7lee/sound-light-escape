@@ -323,11 +323,11 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
   width:max-content;max-width:calc(100% - 1.5rem);text-align:center;border-radius:8px;
   box-shadow:0 4px 18px #0e090dc0;line-height:1.35;font-weight:750}
 #use{min-height:44px;padding:.53rem .9rem;pointer-events:auto;touch-action:none}
-#use,#use:hover,#guide.attention{background:var(--field-mint);color:#16342b;border:1px solid #d7fae8}
+#use,#use:hover{background:var(--field-mint);color:#16342b;border:1px solid #d7fae8}
 #use kbd{border-color:#396c5a}
 #guide{padding:.35rem .7rem;background:#251d23ed;color:var(--paper);font-size:.85rem}
 @media (prefers-reduced-motion:no-preference){
-  #use:not([hidden]),#guide.attention:not([hidden]){animation:field-bob 1.25s ease-in-out infinite}
+  #use:not([hidden]){animation:field-bob 1.25s ease-in-out infinite}
 }
 @keyframes field-bob{
   0%,100%{transform:translate(-50%,0)}
@@ -343,3 +343,6 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 #clue-room{margin:0 0 .32rem;color:var(--amber)}
 #clue-text{margin:.65rem 0 1rem;color:var(--paper);font-size:clamp(1rem,2.3vw,1.14rem);line-height:1.7}
 #close-clue{min-height:44px}
+#clue-task{margin:0;color:inherit}
+#clue-dialog .actions{margin-top:.85rem}
+#cancel-clue{min-height:44px}

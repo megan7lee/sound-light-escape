@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=field-prompts">
-  <link rel="stylesheet" href="./intro-guide.css?v=watch-only">
+  <link rel="stylesheet" href="./style.css?v=task-table">
+  <link rel="stylesheet" href="./intro-guide.css?v=task-table">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=clear-room-tasks"></script>
+  <script type="module" src="./game.mjs?v=task-table"></script>
   <script defer src="./intro-guide.mjs?v=watch-only"></script>
 </head>
 <body>
@@ -170,13 +170,13 @@
       </section>
       <section class="guide-slide" data-scene="read" hidden>
         <div class="guide-illustration" aria-hidden="true">
-          <span class="guide-note-label"><span class="guide-note">線索</span></span>
-          <span class="guide-mock-button guide-read-button"><kbd>E</kbd> 讀線索</span>
-          <span class="guide-open-note"><strong>師傅的紀錄</strong><span>讀完線索，再去找任務台。</span><span class="guide-mock-button"><kbd>E</kbd> 收進筆記，繼續探索</span></span>
+          <span class="guide-note-label"><span class="guide-note">任務台</span></span>
+          <span class="guide-mock-button guide-read-button"><kbd>E</kbd> 查看線索</span>
+          <span class="guide-open-note"><strong>師傅的紀錄</strong><span>線索 · 讀師傅留下的故事</span><span>解謎任務 · 看這關要做什麼</span><span class="guide-mock-button"><kbd>E</kbd> 開始操作機關</span></span>
           <span class="guide-cursor guide-read-cursor"></span>
         </div>
-        <h3>閱讀線索，再找任務台</h3>
-        <p>靠近線索時，按 E 或點「讀線索」。讀完再按 E 收進筆記，走到任務台。</p>
+        <h3>在任務台一起看線索和解謎任務</h3>
+        <p>走近任務台，按 E 或點「查看線索」。畫面中央會顯示一張卡，裡面有線索和解謎任務。讀完按 E 或點「開始操作機關」，就能原地操作。</p>
       </section>
       <section class="guide-slide" data-scene="test" hidden>
         <div class="guide-illustration" aria-hidden="true">
@@ -184,7 +184,7 @@
           <span class="guide-mock-button guide-check-button"><kbd>E</kbd> 檢查機關</span>
         </div>
         <h3>操作機關驗證</h3>
-        <p>靠近任務台，按 E 或點畫面的操作提示。點選器材試用，或把可拖曳的器材放到操作台。觀察聲音或光線的變化，再按 E 或點「檢查機關」。</p>
+        <p>點選器材試用，或把可拖曳的器材放到操作台。觀察聲音或光線的變化，再按 E 或點「檢查機關」。</p>
       </section>
       <section class="guide-slide" data-scene="progress" data-duration="13000" hidden>
         <ol class="guide-flow">
@@ -226,7 +226,12 @@
       <p id="clue-room" class="eyebrow"></p>
       <h2 id="clue-title"></h2>
       <p id="clue-text"></p>
+      <section class="room-objective" aria-labelledby="clue-task-title">
+        <h3 id="clue-task-title">解謎任務</h3>
+        <p id="clue-task"></p>
+      </section>
       <div class="actions">
+        <button id="cancel-clue" type="button">稍後再看</button>
         <button id="close-clue" type="button" class="primary" aria-keyshortcuts="E" autofocus>
           <kbd aria-hidden="true">E</kbd><span id="close-clue-label"></span>
         </button>

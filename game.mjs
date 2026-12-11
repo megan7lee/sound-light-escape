@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs } from './labs.mjs?v=clear-room-tasks';
 import { story } from './story.mjs?v=clear-room-tasks';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=field-prompts';
+import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=task-table';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
@@ -13,7 +13,8 @@ const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value'), asses
 const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
 const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form');
-const clueDialog=$('clue-dialog'), closeClueButton=$('close-clue');
+const clueDialog=$('clue-dialog'), closeClueButton=$('close-clue'), cancelClueButton=$('cancel-clue');
+let pendingStation=null;
 const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
 const renderRecovery=$('render-recovery');
 const surveyReminder=$('survey-reminder');
@@ -206,26 +207,21 @@ function updateFieldPrompt(position){
   }
   const room=roomAt(position.x);
   const target=atTarget(position);
-  const needsClue=room===state.done+1&&room<=10&&!state.clues.includes(room-1);
-  const action=target==='clue'?'讀線索':target===10?(state.escaped?'查看成果':'輸入出口密碼')
-    :target===null||needsClue?'':target===state.done?'操作機關':'複習機關';
+  const action=target===null?'':target===10?(state.escaped?'查看成果':'輸入出口密碼')
+    :target<state.done?'複習機關':state.clues.includes(target)?'操作機關':'查看線索';
   fieldAction.hidden=!action;
   if(fieldActionLabel.textContent!==action)fieldActionLabel.textContent=action;
 
-  let message='', attention=false;
+  let message='';
   if(!action){
     if(room===0)message='穿過 01 號門';
     else if(room===11&&state.exitUnlocked)message=state.escaped&&!replayingExit?'':'沿石坡走到戶外';
     else if(room===11)message='走近出口密碼鎖';
-    else if(needsClue){
-      message='先找密室裡發光的字條';
-      attention=target!==null;
-    }else if(room===state.done+1)message='走近任務桌';
+    else if(room===state.done+1)message='走近任務台';
     else message='穿過已開啟的門，前往下一間';
   }
   guide.hidden=!message;
   if(guide.textContent!==message)guide.textContent=message;
-  guide.classList.toggle('attention',attention);
 }
 function updateNotebook(){
   $('progress-text').textContent=`${state.done} / 10`;
@@ -257,13 +253,12 @@ function updateNotebook(){
   $('start-label').textContent=state.escaped?(assessmentPending('post')?'繼續後測 →':'查看成果')
     :state.done||state.assessments?.pre?.submitted?'繼續探索 →':freshAssessmentRun()?'2 開始前測 →':'操控琥珀 →';
   syncGuideGate();
-  world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked,state.clues);
+  world?.status(state.done,Array.from({length:state.done},(_,i)=>i),state.exitUnlocked);
 }
 
 function atTarget(position){
   const room=roomAt(position.x);
   if(room===11&&state.done===10&&!replayingExit&&(!state.exitUnlocked||state.escaped)&&distance(position,exitPoint)<1.75)return 10;
-  if(room>0&&room<11&&distance(position,cluePoints[room-1])<1.04)return 'clue';
   if(room===state.done+1&&state.done<10&&distance(position,stations[state.done])<1.55)return state.done;
   let review=null, best=1.34;
   for(let i=0;i<state.done;i++){
@@ -678,29 +673,42 @@ $('sound').onclick=()=>{
 };
 updateSound();
 
-function readClue(index){
+function readClue(index,task){
   const episode=story[index];
-  if(!state.clues.includes(index)){
-    state.clues.push(index);
-    persist();
-    updateNotebook();
-  }
+  pendingStation=session?null:index;
   clearMoves();
   $('clue-room').textContent=`密室 ${String(index+1).padStart(2,'0')} · 師傅的紀錄`;
   $('clue-title').textContent=episode.title;
   $('clue-text').textContent=episode.scene;
-  $('close-clue-label').textContent=session?'返回機關':'收進筆記，繼續探索';
+  const firstTask=labs[index].tasks?.[0]?.[1];
+  $('clue-task').textContent=task??(firstTask?`${firstTask} 點選你預測適合的裝置，接著觀察並點「檢查機關」。`:episode.predict??episode.goal);
+  $('close-clue-label').textContent=session?'返回機關':'開始操作機關';
+  cancelClueButton.hidden=Boolean(session);
+  clueDialog.returnValue='';
   showExpression('thinking');
   clueDialog.showModal();
   setMotion();
 }
-closeClueButton.onclick=()=>clueDialog.close();
+closeClueButton.onclick=()=>clueDialog.close('continue');
+cancelClueButton.onclick=()=>clueDialog.close();
 clueDialog.addEventListener('keydown',event=>{
   if(event.code!=='KeyE'||event.metaKey||event.ctrlKey||event.altKey||event.isComposing)return;
   event.preventDefault();
-  if(!event.repeat)clueDialog.close();
+  if(!event.repeat)closeClueButton.click();
 });
 clueDialog.addEventListener('close',()=>{
+  const index=pendingStation;
+  pendingStation=null;
+  if(index!==null&&clueDialog.returnValue==='continue'){
+    if(!state.clues.includes(index)){
+      state.clues.push(index);
+      persist();
+      updateNotebook();
+    }
+    showLab(index);
+    cameraCanvas.focus({preventScroll:true});
+    return;
+  }
   setMotion();
   if(!session){showExpression('focused');cameraCanvas.focus({preventScroll:true});}
 });
@@ -1143,9 +1151,10 @@ function showExit(practice=false){
 function use(){
   if(!world||!fieldIsOpen())return;
   const target=atTarget(world.position);
-  if(target==='clue')readClue(roomAt(world.position.x)-1);
-  else if(target===10)showExit();
-  else if(target!==null&&(target<state.done||state.clues.includes(target)))showLab(target);
+  if(target===null)return;
+  if(target===10)showExit();
+  else if(target===state.done&&!state.clues.includes(target))readClue(target);
+  else showLab(target);
 }
 fieldAction.onclick=use;
 function freshAssessmentRun(){

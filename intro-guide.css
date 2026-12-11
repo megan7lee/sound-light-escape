@@ -49,7 +49,7 @@
 .guide-note{display:block;padding:.65rem .7rem;border-radius:4px;background:#e5b783;color:#392820;font-weight:750;transform:rotate(-7deg)}
 .guide-mock-button{display:inline-flex;align-items:center;gap:.24rem;padding:.15rem .36rem;border:1px solid #a2dcc7;border-radius:6px;background:#24463d;color:#ebfff4;font-size:.76rem;font-weight:700;white-space:nowrap}
 .guide-read-button{right:8%;bottom:12%}
-.guide-open-note{position:absolute;z-index:1;inset:12% 14% 28%;padding:.3rem .48rem;border:1px solid #c09165;border-radius:8px;background:#332629;display:grid;align-content:center;justify-items:start;gap:.13rem;color:#f6e5d2;font-size:.78rem;opacity:0;animation:guide-read 8.4s linear infinite}
+.guide-open-note{position:absolute;z-index:1;inset:4% 14% 10%;padding:.2rem .48rem;border:1px solid #c09165;border-radius:8px;background:#332629;display:grid;align-content:center;justify-items:start;gap:.06rem;color:#f6e5d2;font-size:.73rem;line-height:1.2;opacity:0;animation:guide-read 8.4s linear infinite}
 .guide-open-note strong{color:var(--amber)}
 .guide-read-cursor{left:19%;top:41%;animation:guide-click 8.4s ease-in-out infinite}
 .guide-slot,.guide-piece{display:grid;place-items:center;font-size:.75rem;font-weight:750}
@@ -72,7 +72,7 @@
 @keyframes guide-look{0%,100%{left:35%}56%,85%{left:19%}}
 @keyframes guide-swipe{0%,100%{left:39%}56%,85%{left:71%}}
 @keyframes guide-read{0%,29%,91%,100%{opacity:0}34%,86%{opacity:1}}
-@keyframes guide-click{0%,100%{left:19%;top:41%}25%,31%{left:81%;top:75%}48%,67%{left:68%;top:59%}82%,90%{left:36%;top:55%}}
+@keyframes guide-click{0%,100%{left:19%;top:41%}25%,31%{left:81%;top:75%}48%,67%{left:54%;top:50%}82%,90%{left:35%;top:72%}}
 @keyframes guide-drag{0%,100%{left:23%}46%,90%{left:62%}}
 @keyframes guide-drop{0%,100%{left:33%;top:37%}46%{left:70%;top:37%}70%,87%{left:82%;top:78%}}
 @keyframes guide-button{0%,60%,100%{box-shadow:none}71%,90%{box-shadow:0 0 10px #a2dcc7}}
