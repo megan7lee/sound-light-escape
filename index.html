@@ -7,10 +7,10 @@
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
   <link rel="stylesheet" href="./style.css?v=field-prompts">
-  <link rel="stylesheet" href="./intro-guide.css?v=field-prompts">
+  <link rel="stylesheet" href="./intro-guide.css?v=watch-only">
   <script defer src="./vendor/babylon.js"></script>
   <script type="module" src="./game.mjs?v=clear-room-tasks"></script>
-  <script defer src="./intro-guide.mjs?v=guide-practice"></script>
+  <script defer src="./intro-guide.mjs?v=watch-only"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -105,7 +105,7 @@
               <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span>1</span> 觀看玩法動畫</button>
               <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
             </div>
-            <p id="guide-required" class="guide-required" hidden>先完成「1 觀看玩法動畫」裡的兩項練習，就能輸入代碼並開始前測。</p>
+            <p id="guide-required" class="guide-required" hidden>先看「1 觀看玩法動畫」，再輸入代碼並開始前測。</p>
             <p id="boot-status" class="boot" role="status"></p>
           </div>
         </div>
@@ -147,9 +147,9 @@
       <section class="guide-slide" data-scene="flow" data-duration="13500">
         <h3>從開始到破關</h3>
         <ol class="guide-flow">
-          <li><strong>先看玩法動畫</strong><span>完成讀線索和操作工具兩項練習後，才能開始前測。</span></li>
-          <li><strong>輸入代碼，開始前測</strong><span>回首頁輸入五位數學生代碼，例如 40101，再點「2 開始前測」。交卷後就能進入密室。</span></li>
-          <li><strong>破關後填寫問卷</strong><span>解開十關、走到戶外並交完後測，再點「3 填寫遊戲後問卷」。問卷會帶入你的學生代碼。</span></li>
+          <li><strong>先看玩法動畫</strong><span>看完動畫就能輸入代碼並開始前測。</span></li>
+          <li><strong>輸入代碼，開始前測</strong><span>回首頁輸入五位數學生代碼，例如 40101，再點「2 開始前測」。完成 8 題並交卷，就能進入密室。</span></li>
+          <li><strong>破關後填寫問卷</strong><span>走出密室，完成 8 題後測，再點「3 填寫遊戲後問卷」。問卷會帶入遊戲代碼。</span></li>
         </ol>
       </section>
       <section class="guide-slide" data-scene="walk" hidden>
@@ -172,41 +172,32 @@
         <div class="guide-illustration" aria-hidden="true">
           <span class="guide-note-label"><span class="guide-note">線索</span></span>
           <span class="guide-mock-button guide-read-button"><kbd>E</kbd> 讀線索</span>
-          <span class="guide-open-note"><strong>師傅的紀錄</strong><span>聲音消失時，橡皮筋的影子也停了。</span><span class="guide-mock-button"><kbd>E</kbd> 收進筆記，繼續探索</span></span>
+          <span class="guide-open-note"><strong>師傅的紀錄</strong><span>讀完線索，再去找任務台。</span><span class="guide-mock-button"><kbd>E</kbd> 收進筆記，繼續探索</span></span>
           <span class="guide-cursor guide-read-cursor"></span>
         </div>
-        <h3>打開線索，再收進筆記</h3>
-        <p>走近「線索」字條，按 E 或點畫面右下角的「讀線索」。看完再按 E，或點「收進筆記，繼續探索」。</p>
-      </section>
-      <section class="guide-slide" data-scene="read-practice" data-practice="read" hidden>
-        <h3>動手練習｜讀線索</h3>
-        <p>點「讀線索」或按 E 打開字條。看完後，把字條收進筆記。</p>
-        <blockquote id="guide-practice-note" class="guide-practice-note" hidden>師傅留下的字條：請把示範工具放進工作臺的金框，再檢查機關。</blockquote>
-        <button id="guide-read-action" type="button" class="primary" aria-keyshortcuts="E">讀線索</button>
-        <p id="guide-read-feedback" class="guide-practice-feedback" role="status"></p>
+        <h3>閱讀線索，再找任務台</h3>
+        <p>靠近線索時，按 E 或點「讀線索」。讀完再按 E 收進筆記，走到任務台。</p>
       </section>
       <section class="guide-slide" data-scene="test" hidden>
         <div class="guide-illustration" aria-hidden="true">
-          <span class="guide-slot">金框</span><span class="guide-piece">器材</span><span class="guide-cursor guide-test-cursor"></span>
+          <span class="guide-slot">操作台</span><span class="guide-piece">器材</span><span class="guide-cursor guide-test-cursor"></span>
           <span class="guide-mock-button guide-check-button"><kbd>E</kbd> 檢查機關</span>
         </div>
         <h3>操作機關驗證</h3>
-        <p>走到工作臺按 E 或點「操作機關」。你可以點器材名稱直接試用，或用滑鼠、手指把器材拖進金框。觀察變化後，點「檢查機關」或按 E。</p>
+        <p>靠近任務台，按 E 或點畫面的操作提示。點選器材試用，或把可拖曳的器材放到操作台。觀察聲音或光線的變化，再按 E 或點「檢查機關」。</p>
       </section>
-      <section class="guide-slide" data-scene="test-practice" data-practice="test" hidden>
-        <h3>動手練習｜測試工具</h3>
-        <p>把示範工具拖進檯面的金框。也可以先點工具，再點金框。</p>
-        <div class="guide-practice-tray" aria-label="練習工作臺">
-          <div><button id="guide-practice-tool" type="button" aria-pressed="false">示範工具</button></div>
-          <button id="guide-practice-slot" type="button">金框</button>
-        </div>
-        <button id="guide-practice-check" type="button" class="primary" aria-keyshortcuts="E" disabled>檢查機關</button>
-        <p id="guide-test-feedback" class="guide-practice-feedback" role="status"></p>
+      <section class="guide-slide" data-scene="progress" data-duration="13000" hidden>
+        <ol class="guide-flow">
+          <li><strong>先猜猜看</strong><span>第 7、8 關會請你先預測，再操作機關觀察結果。</span></li>
+          <li><strong>觀察後再確認</strong><span>第 7 關還要選出符合觀察結果的解釋。卡住時，可以點「給我一點提示」。</span></li>
+          <li><strong>前往下一間</strong><span>答對後，按 E 或點「走向下一間」回到走動模式，再穿過開啟的門。</span></li>
+        </ol>
+        <h3>看懂關卡提示，接著探索</h3>
       </section>
       <section class="guide-slide" data-scene="exit" hidden>
         <div class="guide-illustration" aria-hidden="true"><span class="guide-pin"><i></i><i></i><i></i><i></i></span><span class="guide-unlock">✓</span></div>
         <h3>集齊密碼，走到戶外</h3>
-        <p>解開十關，留意四張出口密碼。到升降井輸入四位數，再操控琥珀走到戶外。交完後測後，點橘色的「3 填寫遊戲後問卷」。</p>
+        <p>解開十關，在工坊筆記查看收集到的四位出口密碼。到升降井輸入四位數，再操控琥珀走到戶外。完成後測交卷，再點橘色的「3 填寫遊戲後問卷」。</p>
       </section>
       <div class="guide-footer">
         <span id="intro-guide-step" aria-live="polite"></span>

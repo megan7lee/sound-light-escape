@@ -9,16 +9,6 @@
 .guide-slide h3{color:var(--amber);margin-top:.55rem}
 .guide-slide p{max-width:36em;color:#f1e2d7;font-size:.94rem}
 .intro p.guide-required{max-width:32ch;margin-top:.48rem;color:var(--amber);font-size:.82rem}
-.guide-practice-note{margin:.55rem 0;padding:.48rem .65rem;border-left:3px solid var(--amber);background:#3e2c2b;color:#ffebcd}
-#guide-read-action{margin-top:.55rem}
-.guide-slide .guide-practice-feedback:not(:empty){margin-top:.35rem;color:var(--mint);font-size:.86rem}
-.guide-practice-tray{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:.4rem;margin:.55rem 0;padding:.45rem;border:1px solid #7c5b4c;border-radius:8px;background:#3d2c2b}
-#guide-practice-tool,#guide-practice-slot{min-height:48px;width:100%;line-height:1.25}
-#guide-practice-tool{position:relative;z-index:1;touch-action:none;user-select:none;cursor:grab}
-#guide-practice-tool:active{cursor:grabbing}
-#guide-practice-tool[aria-pressed=true]{border-color:var(--mint)}
-#guide-practice-slot{min-height:58px;border:2px solid var(--amber);background:#241b20;color:#ffdcab}
-#guide-practice-slot:disabled{opacity:1;color:var(--mint)}
 .guide-footer{border-top:1px solid #6b5146;padding-top:.58rem;color:var(--muted);font-size:.84rem}
 .guide-footer button,.guide-header button{min-height:36px;padding:.3rem .54rem;font-size:.84rem}
 .guide-flow{list-style:none;counter-reset:guide-flow;display:grid;gap:.35rem;margin:.55rem 0 0;padding:0}
