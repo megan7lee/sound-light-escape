@@ -1,6 +1,6 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs } from './labs.mjs?v=joined-mirrors';
-import { story } from './story.mjs?v=joined-mirrors';
+import { labs } from './labs.mjs?v=clear-room-tasks';
+import { story } from './story.mjs?v=clear-room-tasks';
 import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=field-prompts';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
@@ -762,7 +762,7 @@ function showLab(index){
   tools.setAttribute('aria-label',bench.well?'器材測試':'器材調整');
   tools.hidden=mirrorLab;
   if(!bench.well){
-    tools.append(element('h4',index===5?'調整三張孔板':'調整鏡面'));
+    tools.append(element('h4',index===5?'調整三張紙板':'調整鏡面'));
   }
   const controls=bench.pieces.map((piece,i)=>{
     if(piece.axis==='place'||piece.axis==='preset'){
