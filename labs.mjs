@@ -1,4 +1,4 @@
-import { curriculum } from './curriculum.mjs?v=tablet-controls';
+import { curriculum } from './curriculum.mjs?v=joined-mirrors';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
 export const soundSpeeds={air:343,water:1480,wood:3800};
@@ -253,7 +253,6 @@ function drawChoice(ctx,{kind,mode,option,seen,transmission},phase){
       const x=31+i*38;
       line(ctx,[[x,131],[x+9,121],[x+18,131],[x+9,143],[x,131]],cyan,3);
     }
-    text(ctx,`${option.images} 個`,314,139,cyan,26);
   }else if(kind==='animal'){
     text(ctx,'發聲動作示意',22,92,ink,29);
     text(ctx,'看看哪個部位在動',22,130,dim,23);

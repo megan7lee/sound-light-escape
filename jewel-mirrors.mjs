@@ -27,7 +27,7 @@ float mirrorHit(vec3 origin,vec3 ray,float s){
   float hit=dot(hinge-origin,n)/denom;
   vec3 point=origin+ray*hit-hinge;
   float along=dot(point,tangent(s));
-  if(hit>0.001&&along>0.01&&along<0.77&&abs(point.y)<0.225)return hit;
+  if(hit>0.001&&along>=0.0&&along<=0.78&&abs(point.y)<0.225)return hit;
   return 100.0;
 }
 
@@ -94,9 +94,9 @@ export function createJewelMirrors(B,scene,x,frame,amber,makeBox){
   const mirrors=[-1,1].map(side=>{
     const mount=new B.TransformNode('可轉動鏡面',scene);
     mount.position.copyFrom(hinge);
-    const border=makeBox('鏡框',side*.022,0,.39,.043,.50,.79,frame);
+    const border=makeBox('鏡框',side*.022,0,.39,.043,.50,.78,frame);
     border.parent=mount;
-    const face=B.MeshBuilder.CreatePlane('寶石反射鏡面',{width:.76,height:.45},scene);
+    const face=B.MeshBuilder.CreatePlane('寶石反射鏡面',{width:.78,height:.45},scene);
     face.rotation.y=Math.PI/2;
     face.position.z=.39;
     face.parent=mount;

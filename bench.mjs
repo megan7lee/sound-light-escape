@@ -1,6 +1,6 @@
-import { createJewelMirrors } from './jewel-mirrors.mjs';
+import { createJewelMirrors } from './jewel-mirrors.mjs?v=joined-mirrors';
 import { createPropModels } from './props.mjs?v=themed-tools';
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=clear-tools';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=joined-mirrors';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
