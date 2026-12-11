@@ -71,7 +71,7 @@ kbd{font:.73rem/1.2 ui-monospace,monospace;border:1px solid #698583;border-radiu
 .intro .primary{padding:.56rem 1.15rem;margin-top:1.15rem}
 .intro .boot:not(:empty){font-size:.82rem;margin-top:.56rem}
 #student-records{display:grid;gap:.2rem;max-width:19rem;margin-top:.65rem;font-size:.82rem}
-#student-records input{width:min(100%,12rem);font:inherit;color:var(--paper);background:#251d23;border:1px solid #a17a64;border-radius:6px;padding:.28rem .5rem}
+#student-records input{width:min(100%,12rem);font:inherit;font-size:16px;color:var(--paper);background:#251d23;border:1px solid #a17a64;border-radius:6px;padding:.28rem .5rem}
 #student-records small{color:var(--muted);font-size:.76rem}
 .intro:has(#student-records:not([hidden])){overflow:auto}
 .controls{display:flex;gap:.5rem;justify-content:space-between;align-items:center;padding:.62rem .72rem;color:var(--muted);font-size:.78rem}
@@ -142,8 +142,9 @@ dialog::backdrop{background:#120b12c9}
 .bench-tools button{min-height:44px;padding:.3rem .48rem;line-height:1.2}
 .bench-adjust{display:grid;grid-template-columns:max-content 44px minmax(0,1fr) 44px;gap:.3rem;align-items:center}
 .bench-adjust label{font-size:.8rem;color:#f4dfca}
-.bench-adjust input{width:100%;min-width:0;min-height:44px;margin:0;accent-color:var(--mint);touch-action:pan-y}
+.bench-adjust input{width:100%;min-width:0;min-height:44px;margin:0;accent-color:var(--mint)}
 .bench-adjust button{font-size:1.1rem;padding:0}
+#world-actions button,.bench-tools button,.bench-adjust input,.bench-controls .actions button,.bench-controls .lab-controls button{touch-action:none}
 #world.over-piece{cursor:grab}
 #world.grabbing-piece{cursor:grabbing}
 .equipment-tag{translate:none;color:#fff0d6;background:#20191a;border-color:#ba9368;font-size:clamp(.65rem,1.1vw,.77rem);line-height:1.35}
