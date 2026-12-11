@@ -329,17 +329,25 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 }
 .report-review select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 
-.field-controls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.field-controls{--field-mint:#b7ecd3;position:absolute;inset:0;pointer-events:none;z-index:2}
 .walk-stick{position:absolute;left:14px;bottom:14px;width:110px;aspect-ratio:1;display:grid;place-items:center;
   border:2px solid #cde6d3a8;border-radius:50%;background:#1b2526bf;pointer-events:auto;
   touch-action:none;user-select:none;cursor:grab}
 .walk-stick:active{cursor:grabbing}
-.walk-stick-knob{width:48%;aspect-ratio:1;border-radius:50%;background:#b7ecd3;border:3px solid #d7fae8;
+.walk-stick-knob{width:48%;aspect-ratio:1;border-radius:50%;background:var(--field-mint);border:3px solid #d7fae8;
   transform:translate(var(--stick-x,0),var(--stick-y,0));pointer-events:none}
 #clue-prompt{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);min-height:44px;
-  padding:.53rem .9rem;white-space:nowrap;background:#fee5aa;color:#2c211c;border-color:#fff2d0;
+  padding:.53rem .9rem;white-space:nowrap;background:var(--field-mint);color:#16342b;border-color:#d7fae8;
   box-shadow:0 4px 18px #0e090dc0;font-weight:750;pointer-events:auto;touch-action:none}
-#clue-prompt kbd{border-color:#7b5a43}
+#clue-prompt:hover:not(:disabled){background:var(--field-mint)}
+#clue-prompt kbd{border-color:#396c5a}
+@media (prefers-reduced-motion:no-preference){
+  #clue-prompt:not([hidden]){animation:clue-bob 1.25s ease-in-out infinite}
+}
+@keyframes clue-bob{
+  0%,100%{transform:translate(-50%,0)}
+  50%{transform:translate(-50%,-5px)}
+}
 @media (max-height:540px){.walk-stick{width:86px;left:9px;bottom:9px}#clue-prompt{bottom:76px}}
 
 .screen:has(.walk-stick:not([hidden])) .avatar-mood{left:134px}
