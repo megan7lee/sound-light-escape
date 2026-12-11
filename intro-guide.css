@@ -41,6 +41,9 @@
   display:grid;place-items:center;background:#554039;color:#f6cf9b;font-weight:750;
 }
 .guide-avatar{left:31%;bottom:9%;padding:.17rem .36rem;border-radius:20px;background:#eed1a9;color:#362222;font-size:.75rem;font-weight:750;animation:guide-walk 4.2s ease-in-out infinite}
+.guide-stick{right:10%;bottom:12%;width:46px;aspect-ratio:1;display:grid;place-items:center;
+  border:1px solid #aad3c1;border-radius:50%;background:#24463d}
+.guide-stick::after{content:'';width:19px;aspect-ratio:1;border-radius:50%;background:#b7ecd3}
 .guide-keys{left:8%;top:12%;display:grid;grid-template-columns:repeat(3,auto);gap:.2rem}
 .guide-keys kbd:first-child{grid-column:2;animation:guide-press 4.2s ease-in-out infinite}
 .guide-keys kbd:nth-child(2){grid-column:1}

@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=clue-bob">
-  <link rel="stylesheet" href="./intro-guide.css?v=guide-practice">
+  <link rel="stylesheet" href="./style.css?v=field-prompts">
+  <link rel="stylesheet" href="./intro-guide.css?v=field-prompts">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=joined-mirrors"></script>
+  <script type="module" src="./game.mjs?v=field-prompts"></script>
   <script defer src="./intro-guide.mjs?v=guide-practice"></script>
 </head>
 <body>
@@ -61,11 +61,8 @@
           <div id="walk-stick" class="walk-stick" role="group" aria-label="移動搖桿，按住圓盤往任意方向推" hidden>
             <span class="walk-stick-knob" aria-hidden="true"></span>
           </div>
-          <button id="clue-prompt" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd> 讀線索</button>
-        </div>
-        <div class="world-actions" id="world-actions">
-          <button id="lock-view" type="button" title="按 Esc 離開滑鼠視角">滑鼠視角</button>
-          <button id="use" type="button" disabled><kbd>E</kbd> <span id="use-label">互動</span></button>
+          <button id="use" class="field-prompt" type="button" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd> <span id="use-label"></span></button>
+          <p id="guide" class="field-prompt" role="status" hidden></p>
         </div>
         <div class="exit-overlay" id="digit-overlay" hidden>
           <section class="exit-panel" aria-labelledby="digit-title">
@@ -132,7 +129,6 @@
       <div class="progress-head"><h2 id="notebook-title">工坊筆記</h2><strong id="progress-text">0 / 10</strong></div>
       <div class="progress-line" role="progressbar" aria-label="已解開的機關" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="bar"></span></div>
       <p class="arrival-note" id="arrival-note" hidden></p>
-      <p id="guide" class="guide" aria-live="polite">按 W 穿過 01 號門，找到第一間密室。</p>
       <details class="room-list" open><summary>關卡總覽</summary><div class="notes" id="notes"></div></details>
       <section class="code-box" aria-label="出口密碼">
         <span>出口密碼</span><strong id="code-preview">· · · ·</strong>
@@ -159,18 +155,18 @@
       <section class="guide-slide" data-scene="walk" hidden>
         <div class="guide-illustration" aria-hidden="true">
           <span class="guide-door">01</span><span class="guide-avatar">琥珀</span>
-          <span class="guide-keys"><kbd>W ↑</kbd><kbd>A ←</kbd><kbd>S ↓</kbd><kbd>D →</kbd></span>
+          <span class="guide-stick"></span><span class="guide-keys"><kbd>W ↑</kbd><kbd>A ←</kbd><kbd>S ↓</kbd><kbd>D →</kbd></span>
         </div>
-        <h3>用鍵盤讓琥珀走路</h3>
-        <p>按 W／↑ 前進、A／← 左移、S／↓ 後退、D／→ 右移。用平板時，按住畫面下方的箭頭。先讓琥珀走進 01 號門。</p>
+        <h3>用搖桿或鍵盤移動</h3>
+        <p>推動左下角的搖桿，或用 WASD／方向鍵，讓琥珀走進 01 號門。</p>
       </section>
       <section class="guide-slide" data-scene="look" hidden>
         <div class="guide-illustration" aria-hidden="true">
           <span class="guide-view"><span class="guide-view-door">01</span><span class="guide-view-caption">3D 遊戲畫面中央</span></span>
           <span class="guide-swipe"></span><span class="guide-cursor guide-look-cursor"></span>
         </div>
-        <h3>用滑鼠轉動視角</h3>
-        <p>在 3D 畫面空白處，按住滑鼠左鍵左右拖曳。用平板時，在空白處用一根手指左右滑動。</p>
+        <h3>拖曳畫面轉動視角</h3>
+        <p>在 3D 畫面空白處，用一根手指滑動，或按住滑鼠左鍵拖曳。</p>
       </section>
       <section class="guide-slide" data-scene="read" hidden>
         <div class="guide-illustration" aria-hidden="true">
@@ -195,7 +191,7 @@
           <span class="guide-mock-button guide-check-button"><kbd>E</kbd> 檢查機關</span>
         </div>
         <h3>操作機關驗證</h3>
-        <p>走到工作臺按 E 或點「互動」。你可以點器材名稱直接試用，或用滑鼠、手指把器材拖進金框。觀察變化後，點「檢查機關」或按 E。</p>
+        <p>走到工作臺按 E 或點「操作機關」。你可以點器材名稱直接試用，或用滑鼠、手指把器材拖進金框。觀察變化後，點「檢查機關」或按 E。</p>
       </section>
       <section class="guide-slide" data-scene="test-practice" data-practice="test" hidden>
         <h3>動手練習｜測試工具</h3>
@@ -233,6 +229,18 @@
         <button id="assessment-next" type="submit" class="primary" aria-keyshortcuts="Enter"><kbd>Enter</kbd> <span id="assessment-next-label">下一題</span></button>
       </div>
     </form>
+  </dialog>
+  <dialog id="clue-dialog" aria-labelledby="clue-title" aria-describedby="clue-text">
+    <section class="compact">
+      <p id="clue-room" class="eyebrow"></p>
+      <h2 id="clue-title"></h2>
+      <p id="clue-text"></p>
+      <div class="actions">
+        <button id="close-clue" type="button" class="primary" aria-keyshortcuts="E" autofocus>
+          <kbd aria-hidden="true">E</kbd><span id="close-clue-label"></span>
+        </button>
+      </div>
+    </section>
   </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <div class="compact"><h2 id="reset-title">重新開始？</h2><p>這會清除目前瀏覽器的機關紀錄與出口密碼。</p><div class="actions"><button id="cancel-reset" type="button" aria-keyshortcuts="Escape" autofocus><kbd aria-hidden="true">Esc</kbd>保留進度</button><button id="confirm-reset" class="primary" type="button" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd>確認重新開始</button></div></div>

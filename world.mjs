@@ -349,11 +349,7 @@ export function createWorld(canvas, markers, lessons, event) {
     const node=document.createElement('span');
     node.className='marker';node.hidden=true;node.textContent=label;markers.append(node);return node;
   }
-  const clueAnchors=cluePoints.map(({x,z})=>({
-    point:vec(x,1.41,z+.31),node:makeMarker('調查紀錄')
-  }));
-  clueAnchors.forEach(({node})=>node.classList.add('clue-marker'));
-  let active=false, current=0, solved=[], found=[], gateUnlocked=false;
+  let active=false, current=0, solved=[], gateUnlocked=false;
   let inspection=null, drag=null, reach=null, reachUntil=0;
   let equipmentTags=[], tagLayoutKey;
   function project(point){
@@ -601,9 +597,9 @@ export function createWorld(canvas, markers, lessons, event) {
     scene.render();
     const view=new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight);
     positionEquipmentTags(view);
-    [...anchors,...clueAnchors].forEach(({point,node},i)=>{
+    anchors.forEach(({point,node},i)=>{
       const depth=(point.x-camera.position.x)*Math.sin(yaw)+(point.z-camera.position.z)*Math.cos(yaw);
-      const room=i<anchors.length?i+1:i-anchors.length+1;
+      const room=i+1;
       const wanted=inspection===null&&roomAt(player.x)===room;
       node.hidden=depth<.38||depth>18||!wanted;
       if(node.hidden)return;
@@ -639,11 +635,8 @@ export function createWorld(canvas, markers, lessons, event) {
     look(dx,dy){yaw+=dx*.0048;elevation=clamp(elevation+dy*.0035,.17,.65);},
     active(value){active=value;},
     status(next,finished,exitUnlocked=false,clues=[]){
-      current=next;solved=finished;gateUnlocked=exitUnlocked;found=clues;
-      clueLights.forEach((lamp,i)=>{
-        lamp.material=found.includes(i)?green:amber;
-        clueAnchors[i].node.textContent=found.includes(i)?'已讀紀錄':'調查紀錄';
-      });
+      current=next;solved=finished;gateUnlocked=exitUnlocked;
+      clueLights.forEach((lamp,i)=>{lamp.material=clues.includes(i)?green:amber;});
       lights.forEach((light,i)=>{light.material=solved.includes(i)?green:i===current?amber:standby;anchors[i].node.classList.toggle('done',solved.includes(i));});
       roomDoors.forEach(({indicator},i)=>{indicator.material=solved.includes(i)?green:i===current?amber:standby;});
       gateLight.material=gateUnlocked?green:current===10?amber:standby;

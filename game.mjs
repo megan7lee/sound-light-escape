@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs, drawLab } from './labs.mjs?v=joined-mirrors';
+import { labs } from './labs.mjs?v=joined-mirrors';
 import { story } from './story.mjs?v=joined-mirrors';
-import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=joined-mirrors';
+import { createWorld, stations, cluePoints, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=field-prompts';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
@@ -13,6 +13,7 @@ const gameTimers=$('game-timers'), totalTimerValue=$('total-timer-value'), asses
 const portrait=$('avatar-portrait');
 const activity=$('bench-controls'), resetDialog=$('reset-dialog'), board=$('activity-body');
 const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form');
+const clueDialog=$('clue-dialog'), closeClueButton=$('close-clue');
 const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
 const renderRecovery=$('render-recovery');
 const surveyReminder=$('survey-reminder');
@@ -56,10 +57,10 @@ if(volumePercent>0)lastAudibleVolume=volumePercent;
 const groups=['聲音','光線','聲光應用'];
 const controls={KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'};
 const held=new Set();
-const stick=$('walk-stick'), cluePrompt=$('clue-prompt');
+const stick=$('walk-stick'), fieldAction=$('use'), fieldActionLabel=$('use-label');
 const stickDirection={forward:0,strafe:0};
 let stickPointer;
-let world, playing=false, replayingExit=false, audio, playingTone, muted=false, nearby=null, lastGuide='', portraitPointer;
+let world, playing=false, replayingExit=false, audio, playingTone, muted=false, portraitPointer;
 let playbackRevision=0, fireworksRevision=0, fireworksTimer, fireworksSound, fireworksBuffer, fireworksActive=false;
 let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=false, backgroundDucked=false, doorBuffer, doorSound;
 let guideOpen=false;
@@ -193,9 +194,38 @@ function interactionButton(label,handler,style){
   session.interactionButton=item;
   return item;
 }
-function announce(text){
-  if(text===lastGuide)return;
-  guide.textContent=text;lastGuide=text;
+function fieldIsOpen(){
+  return playing&&!session&&!resetDialog.open&&!assessmentDialog.open&&!clueDialog.open&&renderRecovery.hidden;
+}
+function updateFieldPrompt(position){
+  const open=fieldIsOpen();
+  if(!open||!position){
+    guide.hidden=true;
+    fieldAction.hidden=true;
+    return;
+  }
+  const room=roomAt(position.x);
+  const target=atTarget(position);
+  const needsClue=room===state.done+1&&room<=10&&!state.clues.includes(room-1);
+  const action=target==='clue'?'讀線索':target===10?(state.escaped?'查看成果':'輸入出口密碼')
+    :target===null||needsClue?'':target===state.done?'操作機關':'複習機關';
+  fieldAction.hidden=!action;
+  if(fieldActionLabel.textContent!==action)fieldActionLabel.textContent=action;
+
+  let message='', attention=false;
+  if(!action){
+    if(room===0)message='穿過 01 號門';
+    else if(room===11&&state.exitUnlocked)message=state.escaped&&!replayingExit?'':'沿石坡走到戶外';
+    else if(room===11)message='走近出口密碼鎖';
+    else if(needsClue){
+      message='先找密室裡發光的字條';
+      attention=target!==null;
+    }else if(room===state.done+1)message='走近任務桌';
+    else message='穿過已開啟的門，前往下一間';
+  }
+  guide.hidden=!message;
+  if(guide.textContent!==message)guide.textContent=message;
+  guide.classList.toggle('attention',attention);
 }
 function updateNotebook(){
   $('progress-text').textContent=`${state.done} / 10`;
@@ -257,11 +287,6 @@ function onPosition(position){
     lastPlayerX=position.x;lastPlayerZ=position.z;
     markActivity();
   }
-  nearby=atTarget(position);
-  $('use').disabled=nearby===null;
-  cluePrompt.hidden=!playing||nearby!=='clue';
-  const target=state.done<10?labs[state.done].name:'出口';
-  const next=state.done<10?stations[state.done]:exitPoint;
   const room=roomAt(position.x);
   if(playing&&room===state.done+1)startRoomClock(room-1);
   const arrival=$('arrival-note');
@@ -271,30 +296,7 @@ function onPosition(position){
   arrival.hidden=!journey;
   const location=room===0?'寶石工坊 · 入口':room===11?(isOutdoors(position.x)?'戶外 · 工坊外的步道':'升降井'):`密室 ${String(room).padStart(2,'0')} · ${labs[room-1].name}`;
   if($('location').textContent!==location)$('location').textContent=location;
-  const label=nearby==='clue'?'讀線索':'互動';
-  if($('use-label').textContent!==label)$('use-label').textContent=label;
-  if(nearby==='clue'){
-    announce('靠近師傅留下的紀錄。按 E 或點「讀線索」。');
-    return;
-  }
-  if(room===state.done+1&&room<11&&!state.clues.includes(room-1)){
-    announce('先在房裡找師傅的紀錄。走到紙條旁，再按 E 或點「讀線索」。');
-    return;
-  }
-  if(state.exitUnlocked&&room===11&&(!state.escaped||replayingExit)){
-    announce(isOutdoors(position.x)?'沿戶外步道再往前走幾步。':'用搖桿、WASD 或方向鍵穿過升降門，沿石坡走到戶外。');return;
-  }
-  if(state.escaped&&room===11){
-    announce(isOutdoors(position.x)?'琥珀已回到戶外。':'工坊已解鎖。靠近密碼鎖按 E 可以重看成果。');return;
-  }
-  if(nearby!==null&&nearby===state.done){
-    announce(nearby===10?'按 E 開啟出口的密碼鎖。':`靠近「${target}」了。按 E 或點互動。`);
-  } else {
-    const dir=position.x>next.x+.4?'轉身找':'穿過前方已開啟的門，找';
-    if(room===state.done+1&&room<11)announce('走近工作臺，按 E 操作本房機關。');
-    else if(nearby!==null)announce(`按 E 可複習「${labs[nearby].name}」，也可以穿過已開啟的門。`);
-    else announce(`${dir}「${target}」。`);
-  }
+  updateFieldPrompt(position);
 }
 
 function stopFireworks(){
@@ -317,7 +319,6 @@ async function celebrateEscape(){
   showExpression('happy');
   setMotion();
   cameraCanvas.focus({preventScroll:true});
-  announce('任務完成！在戶外欣賞慶祝煙火。');
   const [soundtrack]=await Promise.all([
     prepareFireworks(),
     new Promise(resolve=>window.setTimeout(resolve,120))
@@ -380,7 +381,7 @@ function showExpression(next){
 }
 window.setInterval(()=>{
   if(!document.hidden)renderRoomTime();
-  if(!playing||!world||document.hidden||resetDialog.open||!$('digit-overlay').hidden
+  if(!playing||!world||document.hidden||resetDialog.open||clueDialog.open||!$('digit-overlay').hidden
     ||(session&&(session.index===null||session.complete)))return;
   if(!idleThinking&&!draggingPart&&!portraitPointer&&performance.now()-lastActive>10000){
     idleThinking=true;
@@ -396,10 +397,10 @@ function clearMoves(){
   releaseStick();
 }
 function setMotion(){
-  const open=playing&&!session&&!resetDialog.open&&!assessmentDialog.open&&renderRecovery.hidden;
+  const open=fieldIsOpen();
   world?.active(open);
   stick.hidden=!open;
-  cluePrompt.hidden=!open||nearby!=='clue';
+  updateFieldPrompt(world?.position);
   if(!open)releaseStick();
 }
 function resumeBackground(){
@@ -419,14 +420,12 @@ window.addEventListener('pageshow',resumeBackground);
 window.addEventListener('pagehide',()=>setBackgroundPlaying(false));
 function openActivity(title,tag,index=null){
   clearMoves();
-  if(document.pointerLockElement)document.exitPointerLock();
   session={index,complete:false};
   $('close-activity-label').textContent='離開操作';
   $('activity-title').textContent=title;
   $('activity-tag').textContent=tag;
   board.replaceChildren();
   activity.hidden=false;
-  $('world-actions').hidden=true;
   $('walk-controls').hidden=true;
   world.inspect(index);
   setMotion();
@@ -443,7 +442,6 @@ function closeActivity(){
   activity.hidden=true;
   $('exit-overlay').hidden=true;
   $('digit-overlay').hidden=true;
-  $('world-actions').hidden=false;
   $('walk-controls').hidden=false;
   world.inspect(null);
   cameraCanvas.removeAttribute('aria-description');
@@ -687,14 +685,25 @@ function readClue(index){
     persist();
     updateNotebook();
   }
-  openActivity(episode.title,`密室 ${String(index+1).padStart(2,'0')} · 師傅的紀錄`);
+  clearMoves();
+  $('clue-room').textContent=`密室 ${String(index+1).padStart(2,'0')} · 師傅的紀錄`;
+  $('clue-title').textContent=episode.title;
+  $('clue-text').textContent=episode.scene;
+  $('close-clue-label').textContent=session?'返回機關':'收進筆記，繼續探索';
   showExpression('thinking');
-  const note=element('p',episode.scene,'discovered-clue');
-  const actions=element('div',null,'actions');
-  actions.append(interactionButton('收進筆記，繼續探索',closeActivity,'primary'));
-  board.append(note,actions);
-  actions.firstChild.focus();
+  clueDialog.showModal();
+  setMotion();
 }
+closeClueButton.onclick=()=>clueDialog.close();
+clueDialog.addEventListener('keydown',event=>{
+  if(event.code!=='KeyE'||event.metaKey||event.ctrlKey||event.altKey||event.isComposing)return;
+  event.preventDefault();
+  if(!event.repeat)clueDialog.close();
+});
+clueDialog.addEventListener('close',()=>{
+  setMotion();
+  if(!session){showExpression('focused');cameraCanvas.focus({preventScroll:true});}
+});
 
 function reviewRoom(index,fromReport=false){
   if(!world||index>=state.done||assessmentDialog.open||resetDialog.open||!renderRecovery.hidden||fireworksActive)return;
@@ -745,7 +754,8 @@ function showLab(index){
   const mirrorChoices=element('div',null,'lab-controls');
   session.mechanismLocked=mirrorLab;
   bench.reset();
-  const feedback=element('p',bench.well?'點選器材測試，也可以把它拖進金框。':'調整器材，觀察牆上的變化。','feedback');
+  const feedback=element('p',null,'feedback');
+  feedback.hidden=true;
   feedback.setAttribute('role','status');
   const actions=element('div',null,'actions');
   const tools=element('section',null,'bench-tools');
@@ -864,7 +874,7 @@ function showLab(index){
       taskIndex++;
       bench.reset();
       updateObjective();
-      updateGraph();
+      syncBench();
       showExpression('discovery');
       notify(previous+' 可以試下一段了。','good');
       return;
@@ -897,7 +907,7 @@ function showLab(index){
     const clue=digits.find(([slot])=>slot===index);
     notify(`機關解開！${review?'':index===9?'通往升降井的門已開啟。':'下一間的門已開啟。'}${lab.result.label}${clue?' 取得出口密碼的一位數：'+clue[1]+'。':''}`,'good');
     storyNext.textContent=audioPreview?'可以重試，交替聽聽兩種答題音效和背景音。':
-      episode.clear+' 按 E 回到走動模式，也可以直接按方向鍵或 WASD。';
+      episode.clear;
     storyNext.hidden=false;
     tools.hidden=true;
     const departure=session.fromReport?'返回成果':review?'走出這間密室':index===9?'走向升降井':'走向下一間';
@@ -906,12 +916,7 @@ function showLab(index){
     actions.firstChild.focus();
     if(clue&&!review)showDigit(clue[0],clue[1]);
   },'primary');
-  const graph=lab.draw&&!mediumLab?element('canvas',null,'bench-graph'):null;
-  if(graph){
-    graph.width=1240;graph.height=340;
-    graph.setAttribute('role','img');
-  }
-  function updateGraph(){
+  function syncBench(){
     controls.forEach(sync=>sync());
     if(mediumLab){
       const {mode,transmission}=bench.data;
@@ -920,30 +925,26 @@ function showLab(index){
         :transmission>=1?'波形已抵達聆聽端。':'波形向聆聽端移動中。';
       cameraCanvas.setAttribute('aria-description',label?`牆上觀測屏。已放入${label}。${observation}`:'牆上觀測屏等待測試樣本。');
     }
-    if(!graph)return;
-    drawLab(graph.getContext('2d'),lab.draw(bench.data),graph.width,graph.height,.95);
-    graph.setAttribute('aria-label',bench.data.mode?lab.feedback(bench.data):'觀測屏，尚未操作機關');
+    else if(lab.draw)cameraCanvas.setAttribute('aria-description',
+      bench.data.mode?lab.feedback(bench.data):'牆上觀測屏等待操作。');
   }
   session.onChange=sound=>{
-    updateGraph();
+    syncBench();
     if(index===0&&!sound&&feedback.classList.contains('bad'))return;
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
     if(mediumLab){
       if(sound){notify('');stopTone();}
       return;
     }
-    notify(lab.tasks?'裝置已放入金框。觀察它發出的聲音或光，再點「檢查機關」。':lab.feedback(bench.data));
+    notify(lab.draw?'':lab.feedback(bench.data));
     if(sound)playTone(lab.audio?.[bench.data.mode],{experiment:true});
   };
   session.observeTransmission=arrived=>{
-    updateGraph();
+    syncBench();
     if(arrived)playTone(lab.audio?.[bench.data.mode],{experiment:true});
   };
   actions.append(hint,check);
-  const narrative=element('details',null,'clue-note');
-  narrative.name='bench-extra';
-  narrative.append(element('summary','重讀找到的線索'),element('p',episode.scene,'room-story'));
-  narrative.hidden=!state.clues.includes(index);
+  if(state.clues.includes(index))actions.append(button('重讀線索',()=>readClue(index)));
   const storyNext=element('p',null,'room-story-next');
   storyNext.hidden=true;
   const objective=element('div',null,'room-objective');
@@ -989,9 +990,8 @@ function showLab(index){
     board.append(mirrorChoices);
   }
   board.append(tools,actions);
-  if(graph)board.append(graph);
-  board.append(feedback,storyNext,narrative);
-  updateGraph();
+  board.append(feedback,storyNext);
+  syncBench();
 }
 
 function showDigit(slot,digit){
@@ -1124,7 +1124,6 @@ function showExit(practice=false){
   if(state.escaped&&!practice){showReport();return;}
   if(session)closeActivity();
   clearMoves();
-  if(document.pointerLockElement)document.exitPointerLock();
   session={index:null,exit:true,practice,interactionButton:$('unlock-exit')};
   $('exit-context').textContent=practice?'密碼鎖練習':'升降井';
   $('close-exit').textContent=practice&&state.escaped?'返回成果':'返回工坊';
@@ -1132,7 +1131,6 @@ function showExit(practice=false){
     ?'輸入練習密碼 '+practiceCode+'，按 E 或 Enter 解鎖。'
     :'依序輸入工坊筆記裡的四個數字，按 E 或 Enter 解鎖。';
   $('exit-overlay').hidden=false;
-  $('world-actions').hidden=true;
   $('walk-controls').hidden=true;
   exitInput.value='';
   exitInput.removeAttribute('aria-invalid');
@@ -1143,23 +1141,13 @@ function showExit(practice=false){
   exitInput.focus({preventScroll:true});
 }
 function use(){
-  if(!playing||session||resetDialog.open||!world)return;
+  if(!world||!fieldIsOpen())return;
   const target=atTarget(world.position);
   if(target==='clue')readClue(roomAt(world.position.x)-1);
   else if(target===10)showExit();
-  else if(target!==null){
-    if(target===state.done&&!state.clues.includes(target)){
-      openActivity('先在房裡找線索','工作臺');
-      showExpression('thinking');
-      const actions=element('div',null,'actions');
-      actions.append(interactionButton('回去找線索',closeActivity,'primary'));
-      board.append(element('p','琥珀還沒讀到這間房的紀錄。轉身找一找，走到紙條旁按 E。','room-story'),actions);
-      actions.firstChild.focus();
-    }else showLab(target);
-  }
+  else if(target!==null&&(target<state.done||state.clues.includes(target)))showLab(target);
 }
-$('use').onclick=use;
-cluePrompt.onclick=use;
+fieldAction.onclick=use;
 function freshAssessmentRun(){
   return !audioPreview&&(Boolean(state.assessments)||(!state.done&&!state.clues.length&&!Object.keys(state.roomTimes).length));
 }
@@ -1339,7 +1327,6 @@ $('reset').onclick=()=>{
   if(audioPreview){if(world)openAudioPreview();return;}
   closeActivity();
   clearMoves();
-  if(document.pointerLockElement)document.exitPointerLock();
   resetDialog.showModal();setMotion();
 };
 $('cancel-reset').onclick=()=>resetDialog.close();
@@ -1363,12 +1350,8 @@ $('confirm-reset').onclick=()=>{
   updateNotebook();resetDialog.close();
   if(world)onPosition(world.position);
 };
-$('lock-view').onclick=()=>{
-  if(!playing||session||resetDialog.open||!cameraCanvas.requestPointerLock)return;
-  try{cameraCanvas.requestPointerLock()?.catch?.(()=>announce('目前可按住畫面拖曳，改變視角。'));}catch{announce('目前可按住畫面拖曳，改變視角。');}
-};
 document.addEventListener('keydown',e=>{
-  if(assessmentDialog.open||$('intro-guide')?.open)return;
+  if(assessmentDialog.open||clueDialog.open||$('intro-guide')?.open||e.defaultPrevented)return;
   if(e.target===volumeInput)return;
   if(e.code==='Escape'&&session&&!resetDialog.open){
     e.preventDefault();
@@ -1436,7 +1419,7 @@ for(const name of ['pointerup','pointercancel','lostpointercapture']){
   stick.addEventListener(name,event=>{if(stickPointer===event.pointerId)releaseStick();});
 }
 cameraCanvas.addEventListener('pointerdown',e=>{
-  if(!playing||document.pointerLockElement||resetDialog.open||portraitPointer||draggingPart||e.button!==0)return;
+  if(!playing||resetDialog.open||portraitPointer||draggingPart||e.button!==0)return;
   if(session){
     if(session.index!==null&&!session.complete&&!session.mechanismLocked&&world.beginPart(e.clientX,e.clientY)){
       draggingPart=true;
@@ -1450,7 +1433,7 @@ cameraCanvas.addEventListener('pointerdown',e=>{
   portraitPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
 });
 cameraCanvas.addEventListener('pointermove',e=>{
-  if(!playing||document.pointerLockElement||resetDialog.open)return;
+  if(!playing||resetDialog.open)return;
   if(portraitPointer?.id!==e.pointerId)return;
   if(session){
     if(draggingPart)markActivity();
@@ -1469,10 +1452,6 @@ for(const name of ['pointerup','pointercancel','lostpointercapture']){
     portraitPointer=undefined;
   });
 }
-document.addEventListener('mousemove',e=>{
-  if(document.pointerLockElement===cameraCanvas){markActivity();world.look(e.movementX,e.movementY);}
-});
-document.addEventListener('pointerlockchange',()=>{ if(!document.pointerLockElement)clearMoves(); });
 function openAudioPreview(){
   playing=true;
   intro.hidden=true;
@@ -1501,7 +1480,6 @@ try{
     transmission(index,arrived){if(session?.index===index&&!session.complete)session.observeTransmission(arrived);}
   });
   updateNotebook();
-  if(state.done>0&&state.done<10)announce(`你已解開 ${state.done} 道機關。沿著工作臺找「${labs[state.done].name}」。`);
   $('practice-lock').disabled=false;
   if(audioPreview&&!pretestPreview){
     openAudioPreview();
