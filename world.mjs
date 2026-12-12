@@ -20,7 +20,17 @@ export function createWorld(canvas, markers, lessons, event) {
   const engine = new B.Engine(canvas, true, {preserveDrawingBuffer:false, stencil:true});
   engine.onContextLostObservable.add(()=>event.renderConnection(false));
   engine.onContextRestoredObservable.add(()=>event.renderConnection(true));
-  engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio/1.55));
+  const touchScreen=window.matchMedia('(any-pointer: coarse)');
+  function resizeRenderer(){
+    const cssPixels=Math.max(1,canvas.clientWidth*canvas.clientHeight);
+    const pixelBudget=touchScreen.matches?800_000:1_400_000;
+    const maxRatio=touchScreen.matches?1.65:1.8;
+    const renderRatio=Math.max(1,Math.min(window.devicePixelRatio||1,maxRatio,Math.sqrt(pixelBudget/cssPixels)));
+    const scale=1/renderRatio;
+    if(scale!==engine.getHardwareScalingLevel())engine.setHardwareScalingLevel(scale);
+    else engine.resize();
+  }
+  resizeRenderer();
   const scene=new B.Scene(engine);
   scene.clearColor=B.Color4.FromHexString('#171319ff');
   scene.ambientColor=B.Color3.FromHexString('#cdb8a3');
@@ -601,13 +611,15 @@ export function createWorld(canvas, markers, lessons, event) {
       if(!node.hidden)node.style.transform=`translate(${p.x}px,${p.y}px)`;
     });
   }
-  const resize=new ResizeObserver(()=>engine.resize());resize.observe(canvas.parentElement);
+  const resize=new ResizeObserver(resizeRenderer);
+  resize.observe(canvas.parentElement);
+  window.addEventListener('resize',resizeRenderer);
   setSpawn(spawn.x,spawn.z);
   engine.runRenderLoop(tick);
   return {
     get position(){return player;},
     refreshView(){
-      engine.resize();
+      resizeRenderer();
       updateView(0);
       scene.render();
     },
