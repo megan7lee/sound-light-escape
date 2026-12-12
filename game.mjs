@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
 import { labs } from './labs.mjs?v=room-music';
 import { story } from './story.mjs?v=clear-room-tasks';
-import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=room-music';
+import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=mirror-only';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
@@ -957,6 +957,7 @@ function showLab(index){
         :transmission>=1?'波形已抵達聆聽端。':'波形向聆聽端移動中。';
       cameraCanvas.setAttribute('aria-description',label?`牆上觀測屏。已放入${label}。${observation}`:'牆上觀測屏等待測試樣本。');
     }
+    else if(lab.choice?.kind==='mirrors')cameraCanvas.setAttribute('aria-description','觀察兩面鏡子裡的寶石影像。');
     else if(lab.draw)cameraCanvas.setAttribute('aria-description',
       bench.data.mode?lab.feedback(bench.data):'牆上觀測屏等待操作。');
   }

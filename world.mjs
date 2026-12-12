@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=room-music';
+import { createBenches } from './bench.mjs?v=mirror-only';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const entryGate=.35;
@@ -285,26 +285,28 @@ export function createWorld(canvas, markers, lessons, event) {
       box('桌腳',x+side*1.20,.42,-2.53,.12,.84,.13,frame);
       box('桌側橫板',x+side*1.20,.24,-1.99,.11,.1,1.1,frame);
     }
-    box('壁面標牌框',x,2.40,-2.96,2.75,.79,.14,frame);
-    const label=B.MeshBuilder.CreatePlane('牆面關名',{width:2.64,height:.71},scene);
-    label.position=vec(x,2.40,-2.872);label.rotation.y=Math.PI;
-    const tex=new B.DynamicTexture('station '+i,{width:1536,height:416},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
-    tex.anisotropicFilteringLevel=8;
-    const ctx=tex.getContext();
-    ctx.fillStyle='#151c23';ctx.fillRect(0,0,1536,416);
-    ctx.strokeStyle='#d6ab74';ctx.lineWidth=8;ctx.strokeRect(18,18,1500,380);
-    ctx.textBaseline='alphabetic';
-    ctx.font='700 86px "PingFang TC","Microsoft JhengHei",sans-serif';
-    ctx.fillStyle='#a6e3d2';
-    ctx.fillText(String(i+1).padStart(2,'0')+'　'+lessons[i].group,72,139);
-    ctx.font='800 166px "PingFang TC","Microsoft JhengHei",sans-serif';
-    ctx.fillStyle='#fff8e9';
-    ctx.fillText(lessons[i].name,72,322,1392);
-    tex.update();
-    const signMat=new B.StandardMaterial('room plaque '+i,scene);
-    signMat.emissiveTexture=tex;signMat.disableLighting=true;signMat.backFaceCulling=false;
-    label.material=signMat;
-    lights.push(box('機關狀態燈',x+.86,1.77,-2.76,.255,.105,.115,standby));
+    if(lessons[i].choice?.kind!=='mirrors'){
+      box('壁面標牌框',x,2.40,-2.96,2.75,.79,.14,frame);
+      const label=B.MeshBuilder.CreatePlane('牆面關名',{width:2.64,height:.71},scene);
+      label.position=vec(x,2.40,-2.872);label.rotation.y=Math.PI;
+      const tex=new B.DynamicTexture('station '+i,{width:1536,height:416},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+      tex.anisotropicFilteringLevel=8;
+      const ctx=tex.getContext();
+      ctx.fillStyle='#151c23';ctx.fillRect(0,0,1536,416);
+      ctx.strokeStyle='#d6ab74';ctx.lineWidth=8;ctx.strokeRect(18,18,1500,380);
+      ctx.textBaseline='alphabetic';
+      ctx.font='700 86px "PingFang TC","Microsoft JhengHei",sans-serif';
+      ctx.fillStyle='#a6e3d2';
+      ctx.fillText(String(i+1).padStart(2,'0')+'　'+lessons[i].group,72,139);
+      ctx.font='800 166px "PingFang TC","Microsoft JhengHei",sans-serif';
+      ctx.fillStyle='#fff8e9';
+      ctx.fillText(lessons[i].name,72,322,1392);
+      tex.update();
+      const signMat=new B.StandardMaterial('room plaque '+i,scene);
+      signMat.emissiveTexture=tex;signMat.disableLighting=true;signMat.backFaceCulling=false;
+      label.material=signMat;
+      lights[i]=box('機關狀態燈',x+.86,1.77,-2.76,.255,.105,.115,standby);
+    }
 
     box('工作臺抽屜銅拉手',x,.69,-2.40,.29,.05,.065,edge);
     box('樣本底架',x+1.04,.99,-2.21,.36,.07,.49,velvet);
@@ -624,7 +626,11 @@ export function createWorld(canvas, markers, lessons, event) {
     active(value){active=value;},
     status(next,finished,exitUnlocked=false){
       current=next;solved=finished;gateUnlocked=exitUnlocked;
-      lights.forEach((light,i)=>{light.material=solved.includes(i)?green:i===current?amber:standby;anchors[i].node.classList.toggle('done',solved.includes(i));});
+      anchors.forEach(({node},i)=>{
+        const complete=solved.includes(i);
+        if(lights[i])lights[i].material=complete?green:i===current?amber:standby;
+        node.classList.toggle('done',complete);
+      });
       roomDoors.forEach(({indicator},i)=>{indicator.material=solved.includes(i)?green:i===current?amber:standby;});
       gateLight.material=gateUnlocked?green:current===10?amber:standby;
       exitMarker.textContent=gateUnlocked?'出口已開啟':'升降門';

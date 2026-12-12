@@ -80,10 +80,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         width:raisedScreen?2.54:2.45,height:.69
       },scene);
       screen.position.set(x,raisedScreen?1.78:1.67,raisedScreen?-2.29:-2.51);
-      if(choice?.kind==='mirrors'){
-        screen.position.set(x,1.78,-2.62);
-        screen.scaling.set(.8,.72,1);
-      }
       screen.rotation.set(Math.PI*.055,Math.PI,0);
       const display=new B.StandardMaterial('觀測屏',scene);
       const texture=new B.DynamicTexture('波形',{width:1240,height:340},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
@@ -104,7 +100,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       const rimHeight=darkCabinet?-.031:-.019;
       for(const side of [-1,1])localBox(well,'發光卡槽',side*.285,rimHeight,0,.022,.018,.38,amber);
       for(const side of [-1,1])localBox(well,'發光卡槽',0,rimHeight,side*.18,.59,.018,.022,amber);
-      const monitor=oscilloscope();
+      const monitor=choice?.kind==='mirrors'?null:oscilloscope();
       const count=toolbox.parts.length;
       toolbox.parts.forEach(([label,value],i)=>{
         const px=(i-(count-1)*.5)*(darkCabinet?.60:.55);
@@ -150,6 +146,9 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
         const drum=cyl('鼓身',0,1.19,-2.11,.59,.28,wood);
         drum.scaling.z=.85;
         cyl('鼓面',0,1.344,-2.11,.60,.027,ivory).scaling.z=.85;
+      }else if(choice?.kind==='mirrors'){
+        const rotateMirrors=createJewelMirrors(B,scene,x,edge,amber,makeBox);
+        effect=()=>rotateMirrors(Number(data.mode||90));
       }else if(choice){
         const medium=choice.kind==='medium';
         const lampIndicator=box('測試狀態燈',darkCabinet?1.02:.78,1.15,-2.12,.13,.16,.13,standby);
@@ -191,9 +190,6 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
             light(undefined,undefined,lit);
             lampIndicator.material=lit?green:standby;
           };
-        }else if(choice.kind==='mirrors'){
-          const rotateMirrors=createJewelMirrors(B,scene,x,edge,amber,makeBox);
-          show=()=>rotateMirrors(Number(data.mode||90));
         }
         let started=0,lastDraw=0;
         effect=animate=>{
@@ -226,7 +222,7 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
           return false;
         };
       }
-      apply=animate=>{effect(animate);monitor();};
+      apply=animate=>{effect(animate);monitor?.();};
     }else if(index===5){
       lamp([-.88,1.35,-1.85],[-.53,1.35,-1.85]);
       for(let i=0;i<3;i++){
