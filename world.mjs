@@ -199,7 +199,10 @@ export function createWorld(canvas, markers, lessons, event) {
     box('中央銅管',x+.08,3.99,2.68,.31,.25,.31,edge);
   }
   box('天花銅管',17,3.94,2.68,39,.11,.12,edge);
-  box('檯燈導管',17,2.81,-2.91,39,.095,.11,edge);
+  // Leave the back wall of the mirror room free of bright visual markers.
+  for(const [start,end] of [[-2.5,roomGates[8]],[roomGates[9],36.5]]){
+    box('檯燈導管',(start+end)/2,2.81,-2.91,end-start,.095,.11,edge);
+  }
   const partitions=[entryGate,...roomGates];
   const roomDoors=partitions.map((x,index)=>{
     const left=doorway.z-doorway.half, right=doorway.z+doorway.half;
