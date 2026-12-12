@@ -1,6 +1,6 @@
 import { createJewelMirrors } from './jewel-mirrors.mjs?v=joined-mirrors';
 import { createPropModels } from './props.mjs?v=themed-tools';
-import { mirrorLayout, reflectedDirection, drawLab, rubberTools, rubberSeconds, drumTools, transmissionSeconds } from './labs.mjs?v=joined-mirrors';
+import { mirrorLayout, reflectedDirection, drawLab, rubberTools, drumTools, transmissionSeconds } from './labs.mjs?v=room-music';
 
 const partsFrom=tools=>Object.entries(tools).map(([id,[label]])=>[label,id]);
 const trays={
@@ -136,25 +136,15 @@ export function createBenches(B, scene, stations, labs, makeBox, cylinder, mater
       if(index===0){
         for(const side of [-1,1])box('琴橋',side*.47,1.17,-2.12,.075,.23,.22,edge);
         const strings=[-2.20,-2.12,-2.04].map(z=>box('橡皮筋',0,1.28,z,.90,.018,.022,ivory));
-        let started=0,lastDraw=0;
-        effect=animate=>{
-          if(!animate&&data.vibration)return;
-          const amplitude=rubberTools[data.mode][1];
-          started=animate&&amplitude?performance.now()/1000:0;
-          data.vibration=started?amplitude:0;
-          lastDraw=0;
-          if(!started)strings.forEach(string=>{string.rotation.z=0;});
+        effect=()=>{
+          data.vibration=rubberTools[data.mode][1];
+          if(!data.vibration)strings.forEach(string=>{string.rotation.z=0;});
         };
         idle=time=>{
-          if(!started)return false;
-          const decay=Math.max(0,1-(time-started)/rubberSeconds);
-          data.vibration=rubberTools[data.mode][1]*decay;
-          strings.forEach((string,i)=>{string.rotation.z=Math.sin(time*43+i)*data.vibration*.0032;});
-          if(!decay)started=0;
-          if(decay&&time-lastDraw<.07)return false;
-          lastDraw=time;
-          monitor();
-          return true;
+          if(data.vibration)strings.forEach((string,i)=>{
+            string.rotation.z=Math.sin(time*43+i)*data.vibration*.0032;
+          });
+          return false;
         };
       }else if(index===1){
         const drum=cyl('鼓身',0,1.19,-2.11,.59,.28,wood);

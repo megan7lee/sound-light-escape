@@ -31,12 +31,8 @@ export function mirrorHitsTarget(angle){
 }
 const outcome=(label,test)=>({label,test});
 const recording=(file,seconds,volume=.52)=>({recording:'./media/recordings/'+file,seconds,volume});
-export const rubberSeconds=1.55;
-const birthdaySong=[
-  [67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],
-  [67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2]
-];
-const newYearSong=[[57,.5],[69,1],[67,1],[69,1],[67,.5],[64,1.5]];
+const loopRecording=(file,seconds,volume)=>({...recording(file,seconds,volume),loop:true});
+const mediumMusic=loopRecording('room-04-music.m4a',18,.45);
 export const rubberTools={
   '發聲':['撥片',22,.13], '輕撥':['軟撥片',10,.07],
   '減振':['減振墊',5,.035], '靜止':['止振夾',0,0]
@@ -45,17 +41,6 @@ export const drumTools={
   '輕':['輕敲槌',8,.057], '重':['重敲槌',29,.185],
   '微':['微敲槌',4,.028], '中':['中敲槌',17,.105]
 };
-const littleStar=[
-  [60,1],[60,1],[67,1],[67,1],[69,1],[69,1],[67,2],
-  [65,1],[65,1],[64,1],[64,1],[62,1],[62,1],[60,2]
-];
-function clip(score,secondsPerBeat,volume,transpose=0){
-  return {sequence:score.map(([midi,beats])=>{
-    const duration=beats*secondsPerBeat;
-    const frequency=midi?440*2**((midi+transpose-69)/12):0;
-    return [frequency,volume,duration*.91,duration*.09];
-  })};
-}
 const soundExamples={
   animal:{
     cricket:recording('cricket.ogg',7),
@@ -63,16 +48,20 @@ const soundExamples={
     frog:recording('frog.ogg',7),
     bird:recording('tit.ogg',7)
   },
-  medium:{air:clip(birthdaySong,.34,.12),wood:clip(birthdaySong,.34,.12),water:clip(birthdaySong,.34,.12)},
+  medium:{air:mediumMusic,wood:mediumMusic,water:mediumMusic},
   signal:{
     alarm:{waveform:'square',sequence:[
       [960,.11,.14,.065],[730,.10,.18,.24],
       [960,.11,.14,.065],[730,.10,.18,.24],
       [960,.11,.14,.065],[730,.10,.18]
     ]},
-    music:clip(newYearSong,60/132,.12)
+    music:recording('room-08-music.m4a',21,.52)
   },
-  phone:{taut:[448,.12,.48],loose:[448,.025,.32],held:[448,.018,.28]}
+  phone:{
+    taut:loopRecording('room-09-music.m4a',20,.52),
+    loose:loopRecording('room-09-music.m4a',20,.065),
+    held:loopRecording('room-09-music.m4a',20,.025)
+  }
 };
 function appliedLab(spec){
   const {name,group,concept,options,answer,conclusion,kind,tasks}=spec;
@@ -82,6 +71,7 @@ function appliedLab(spec){
     feedback:s=>options[s.mode]?.message??'把一個零件拖進測試座。',
     recordingNote:kind==='animal'?'拖入樣本可聽現場錄音片段。':'',
     result:outcome(conclusion,s=>tasks?Boolean(s.mode):s.mode===answer),
+    music:kind==='medium'?'孤勇者':kind==='signal'?'爺爺泡的茶':kind==='phone'?'Faded':undefined,
     audio:soundExamples[kind],
     draw:s=>({kind,mode:s.mode,option:options[s.mode],seen:s.seen,transmission:s.transmission})
   };
@@ -92,11 +82,13 @@ export const labs=[
     name:'橡皮筋的祕密', group:'聲音', concept:'物體振動會發聲',
     instruction:'選出能讓橡皮筋停止振動的零件。',
     hint:'注意波形、橡皮筋和「發聲」指示是否一起改變。',
-    initial:{mode:'靜止',seen:[],vibration:0},
-    feedback:s=>s.mode==='靜止'?'橡皮筋停止振動，聲音也停止。':s.vibration>0?'橡皮筋振動時發出聲音。':'這次撥動的振動已逐漸停止。',
+    initial:{mode:'發聲',seen:[],vibration:rubberTools['發聲'][1]},
+    feedback:s=>s.mode==='靜止'?'橡皮筋停止振動，聲音也停止。':'橡皮筋振動時發出聲音。',
     result:outcome('振動產生聲音。',s=>s.mode==='靜止'&&s.seen.includes('靜止')),
-    recordingNote:'撥動時播放橡皮筋實錄。',
-    audio:Object.fromEntries(Object.entries(rubberTools).map(([id,[,,volume]])=>[id,volume?recording('rubber.mp3',rubberSeconds,volume*5):null])),
+    music:'Gangnam Style',
+    audio:Object.fromEntries(Object.entries(rubberTools).map(([id,[,,volume]])=>[
+      id,loopRecording('room-01-music.m4a',16,volume*3)
+    ])),
     draw:s=>({kind:'wave',equipment:'rubber',a:s.vibration,count:5,label:s.vibration?'振動中':'目前靜止'})
   },
   {
@@ -106,8 +98,8 @@ export const labs=[
     initial:{mode:'',seen:[]},
     feedback:s=>drumTools[s.mode]?`${drumTools[s.mode][0]}已試敲。比較線條的上下起伏，以及聽到的鼓聲大小。`:'等候敲擊。',
     result:outcome('敲得越用力，鼓面的振動幅度越大，聲音也越大。',s=>s.mode==='重'),
-    music:'小星星',
-    audio:Object.fromEntries(Object.entries(drumTools).map(([id,[,,volume]])=>[id,clip(littleStar,.26,volume)])),
+    music:'黑白咕咕雞',
+    audio:Object.fromEntries(Object.entries(drumTools).map(([id,[,,volume]])=>[id,loopRecording('room-02-music.m4a',14,volume*3)])),
     draw:s=>({kind:'wave',equipment:'drum',a:drumTools[s.mode]?.[1]??0,count:4,label:drumTools[s.mode]?.[0]??'等候敲擊'})
   },
   appliedLab(curriculum[2]),

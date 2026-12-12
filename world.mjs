@@ -1,5 +1,5 @@
 import { createApprentice } from './apprentice.mjs?v=reflection-flow';
-import { createBenches } from './bench.mjs?v=joined-mirrors';
+import { createBenches } from './bench.mjs?v=room-music';
 
 export const stations = Array.from({length:10}, (_, i) => ({x:2+i*3.3, z:-.46}));
 export const entryGate=.35;

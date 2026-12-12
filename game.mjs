@@ -1,7 +1,7 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs } from './labs.mjs?v=clear-room-tasks';
+import { labs } from './labs.mjs?v=room-music';
 import { story } from './story.mjs?v=clear-room-tasks';
-import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=task-table';
+import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=room-music';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
@@ -40,6 +40,7 @@ const correctChime={
   harmonics:[0,1,.06,.28,.27,.08],attack:.006,
   sequence:[[783.99,.13,.14,.064],[659.25,.11,.16,.057],[1046.50,.145,.55]]
 };
+const mediumPlaybackRates={wood:1.25,water:1,air:.8};
 const retryChime={
   harmonics:[0,1,.27,.065],attack:.032,
   sequence:[[261.63,.11,.94]]
@@ -67,6 +68,7 @@ let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=
 let guideOpen=false;
 let feedbackTone;
 const recordingBuffers=new Map();
+let playingRecording;
 let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
 let draftCode='', draftStartedAt;
 try {
@@ -450,6 +452,7 @@ $('close-activity').onclick=leaveActivity;
 
 function stopTone(){
   playbackRevision++;
+  playingRecording=undefined;
   duckBackground(false);
   if(!playingTone)return;
   const oscillator=playingTone;
@@ -562,8 +565,8 @@ function playFireworks(buffer){
   source.start();
   fireworksSound=source;
 }
-function playTone(tone,{feedback=false,experiment=false}={}){
-  stopTone();
+function playTone(tone,{feedback=false,experiment=false,keepExperiment=false}={}){
+  if(!keepExperiment)stopTone();
   if(!tone)return;
   try {
     if(!soundContext())return;
@@ -605,6 +608,14 @@ function playTone(tone,{feedback=false,experiment=false}={}){
     });
   } catch {}
 }
+function playExperimentTone(tone){
+  if(tone?.loop&&playingRecording?.file===tone.recording){
+    playingRecording.gain.setTargetAtTime(tone.volume,audio.currentTime,.035);
+    if(tone.rate!==undefined)playingRecording.rate.setTargetAtTime(tone.rate,audio.currentTime,.06);
+    return;
+  }
+  playTone(tone,{experiment:true});
+}
 async function playRecording(tone,revision,experiment){
   const file=tone.recording;
   let buffer=recordingBuffers.get(file);
@@ -624,12 +635,23 @@ async function playRecording(tone,revision,experiment){
     const gain=audio.createGain();
     gain.gain.value=tone.volume;
     source.buffer=decoded;
+    source.playbackRate.value=tone.rate??1;
     source.connect(gain).connect(masterGain);
-    source.start(0,0,Math.min(decoded.duration,tone.seconds));
+    const duration=Math.min(decoded.duration,tone.seconds);
+    if(tone.loop){
+      source.loop=true;
+      source.loopEnd=duration;
+      source.start();
+    }else source.start(0,0,duration);
     playingTone=source;
+    playingRecording={file,gain:gain.gain,rate:source.playbackRate};
     if(experiment)duckBackground(true);
     source.addEventListener('ended',()=>{
-      if(playingTone===source){playingTone=undefined;duckBackground(false);}
+      if(playingTone===source){
+        playingTone=undefined;
+        playingRecording=undefined;
+        duckBackground(false);
+      }
       source.disconnect();
       gain.disconnect();
     });
@@ -758,6 +780,8 @@ function showLab(index){
   const bench=world.bench(index);
   let taskIndex=0;
   const mirrorLab=index===6, mediumLab=lab.choice?.kind==='medium';
+  const mediumLoop=mediumLab&&lab.audio?.air?.loop?lab.audio.air:null;
+  const phoneLoop=lab.choice?.kind==='phone'&&lab.audio?.taut?.loop?lab.audio.taut:null;
   let mirrorPhase=mirrorLab?'predict':null, mirrorSelection=null;
   const mirrorChoices=element('div',null,'lab-controls');
   session.mechanismLocked=mirrorLab;
@@ -871,7 +895,7 @@ function showLab(index){
     }
     if(run)persist();
     if(!correct){
-      playTone(retryChime,{feedback:true});
+      playTone(retryChime,{feedback:true,keepExperiment:Boolean(mediumLoop||phoneLoop||lab.audio?.[bench.data.mode]?.loop)});
       showExpression('puzzled');
       notify(mirrorPhase==='explain'?'再比對黃線和藍線。哪一段會隨鏡面轉動而改變方向？':'機關還沒完成。再比對剛才的觀察和找到的紀錄。','bad');
       return;
@@ -941,15 +965,24 @@ function showLab(index){
     if(index===0&&!sound&&feedback.classList.contains('bad'))return;
     showExpression(sound||lab.result.test(bench.data)?'discovery':'thinking');
     if(mediumLab){
-      if(sound){notify('');stopTone();}
+      if(sound){
+        notify('');
+        if(mediumLoop){
+          const rate=mediumPlaybackRates[bench.data.mode];
+          playExperimentTone({...mediumLoop,volume:rate===undefined?0:mediumLoop.volume,rate});
+        }else stopTone();
+      }
       return;
     }
     notify(lab.draw?'':lab.feedback(bench.data));
-    if(sound)playTone(lab.audio?.[bench.data.mode],{experiment:true});
+    if(sound){
+      const tone=lab.audio?.[bench.data.mode]??(phoneLoop?{...phoneLoop,volume:0}:null);
+      playExperimentTone(tone);
+    }
   };
   session.observeTransmission=arrived=>{
     syncBench();
-    if(arrived)playTone(lab.audio?.[bench.data.mode],{experiment:true});
+    if(arrived&&!mediumLoop)playExperimentTone(lab.audio?.[bench.data.mode]);
   };
   actions.append(hint,check);
   if(state.clues.includes(index))actions.append(button('重讀線索',()=>readClue(index)));
@@ -986,6 +1019,7 @@ function showLab(index){
   }
   updateObjective();
   board.append(objective);
+  if(mediumLoop)board.append(element('p','歌曲快慢是遊戲示意。','listening-song'));
   if(lab.music)board.append(element('p',`試聽曲目《${lab.music}》`,'listening-song'));
   if(lab.recordingNote)board.append(element('p',lab.recordingNote,'listening-song'));
   if(index===6){
@@ -1000,6 +1034,7 @@ function showLab(index){
   board.append(tools,actions);
   board.append(feedback,storyNext);
   syncBench();
+  if(index===0)playExperimentTone(lab.audio[bench.data.mode]);
 }
 
 function showDigit(slot,digit){
