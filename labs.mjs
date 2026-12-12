@@ -58,9 +58,9 @@ const soundExamples={
     music:recording('room-08-music.m4a',21,.52)
   },
   phone:{
-    taut:loopRecording('room-09-music.m4a',20,.52),
-    loose:loopRecording('room-09-music.m4a',20,.065),
-    held:loopRecording('room-09-music.m4a',20,.025)
+    taut:loopRecording('room-09-faded-53-86.m4a',33,.52),
+    loose:loopRecording('room-09-faded-53-86.m4a',33,.065),
+    held:loopRecording('room-09-faded-53-86.m4a',33,.025)
   }
 };
 function appliedLab(spec){

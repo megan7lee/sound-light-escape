@@ -1,5 +1,5 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs } from './labs.mjs?v=room-music';
+import { labs } from './labs.mjs?v=faded-53-86';
 import { story } from './story.mjs?v=clear-room-tasks';
 import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=mirror-room-sign';
 import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
