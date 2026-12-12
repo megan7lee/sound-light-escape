@@ -5,6 +5,7 @@ const slides=[...dialog.querySelectorAll('.guide-slide')];
 const counter=document.getElementById('intro-guide-step');
 const previous=document.getElementById('intro-guide-prev');
 const next=document.getElementById('intro-guide-next');
+const nextLabel=$('intro-guide-next-label');
 const play=document.getElementById('intro-guide-play');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const slideDuration=8400;
@@ -38,7 +39,7 @@ function render(){
   dialog.dataset.playing=String(playing);
   counter.textContent=`${index+1}／${slides.length} · ${current.querySelector('h3').textContent}`;
   previous.disabled=index===0;
-  next.textContent=index===slides.length-1?'完成':'下一步';
+  nextLabel.textContent=index===slides.length-1?'完成':'下一步';
   play.textContent=playing?'暫停':finished?'重播':'播放';
   if(!playing)return;
   timer=setTimeout(()=>{
@@ -56,6 +57,12 @@ function render(){
 function markGuideComplete(){
   document.dispatchEvent(new Event('intro-guide-complete'));
 }
+
+dialog.addEventListener('keydown',event=>{
+  if(event.code!=='KeyE'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
+  event.preventDefault();
+  if(!event.repeat)next.click();
+});
 
 launch.addEventListener('click',()=>{
   index=0;

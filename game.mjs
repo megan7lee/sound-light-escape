@@ -2,7 +2,7 @@ import { expressions, drawPortrait } from './expressions.mjs';
 import { labs } from './labs.mjs?v=faded-53-86';
 import { story } from './story.mjs?v=clear-room-tasks';
 import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=mirror-room-sign';
-import { recordsEnabled, validStudentCode, submitRecord } from './records.mjs?v=classroom';
+import { recordsEnabled, submitRecord } from './records.mjs?v=classroom';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
 const $=id=>document.getElementById(id);
@@ -71,28 +71,40 @@ let guideOpen=false;
 let feedbackTone;
 const recordingBuffers=new Map();
 let playingRecording;
-let state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
+const tutorialKey=keyName+':guide';
+const progressKey=code=>keyName+':player:'+code;
+const emptyState=()=>({done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}});
+function readProgress(key){
+  if(audioPreview||pretestPreview)return null;
+  try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
+}
+let state=emptyState();
 let draftCode='', draftStartedAt;
-try {
-  const saved=audioPreview||pretestPreview?null:JSON.parse(localStorage.getItem(keyName));
-  if(saved&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=10){
-    const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
-    const escaped=saved.done===10&&saved.escaped===true;
-    state={done:saved.done,exitUnlocked:saved.done===10&&(escaped||saved.exitUnlocked===true),escaped,clues:[...new Set(clues)],roomTimes:{}};
-    if(saved.guideCompleted===true)state.guideCompleted=true;
-    for(let index=0;index<labs.length;index++){
-      const elapsed=saved.roomTimes?.[index];
-      if(Number.isFinite(elapsed)&&elapsed>=0)state.roomTimes[index]=elapsed;
-    }
-    for(const key of ['gameStartedAt','gameEndedAt','roomStartedAt']){
-      if(Number.isFinite(saved[key])&&saved[key]>0)state[key]=saved[key];
-    }
-    if(saved.classRun&&validStudentCode(saved.classRun.studentCode)&&/^[\da-f-]{36}$/i.test(saved.classRun.runId)){
-      state.classRun=saved.classRun;
-      if(saved.assessments)state.assessments=saved.assessments;
-    }
+let legacyProgress=readProgress(keyName);
+if(readProgress(tutorialKey)===true||legacyProgress?.guideCompleted===true)state.guideCompleted=true;
+
+function restorePlayer(code){
+  const saved=readProgress(progressKey(code))??legacyProgress;
+  if(saved?.classRun?.studentCode!==code||!/^[\da-f-]{36}$/i.test(saved.classRun.runId)
+    ||!Number.isInteger(saved.done)||saved.done<0||saved.done>labs.length)return null;
+  const clues=Array.isArray(saved.clues)?saved.clues.filter(i=>Number.isInteger(i)&&i>=0&&i<labs.length):[];
+  const escaped=saved.done===labs.length&&saved.escaped===true;
+  const restored={
+    ...emptyState(),done:saved.done,escaped,
+    exitUnlocked:saved.done===labs.length&&(escaped||saved.exitUnlocked===true),
+    clues:[...new Set(clues)],classRun:saved.classRun
+  };
+  if(saved.guideCompleted===true)restored.guideCompleted=true;
+  if(saved.assessments)restored.assessments=saved.assessments;
+  for(let index=0;index<labs.length;index++){
+    const elapsed=saved.roomTimes?.[index];
+    if(Number.isFinite(elapsed)&&elapsed>=0)restored.roomTimes[index]=elapsed;
   }
-} catch {}
+  for(const key of ['gameStartedAt','gameEndedAt','roomStartedAt']){
+    if(Number.isFinite(saved[key])&&saved[key]>0)restored[key]=saved[key];
+  }
+  return restored;
+}
 
 function syncSurveyReminder(){
   if(!surveyReminder)return;
@@ -108,7 +120,7 @@ function syncSurveyReminder(){
 }
 function syncStudentCode(){
   if(!studentCodeHud||!studentCodeDisplay)return;
-  const currentCode=state.classRun?.studentCode??draftCode;
+  const currentCode=(!intro.hidden&&!assessmentDialog.open)?draftCode:state.classRun?.studentCode??draftCode;
   if(studentCodeHudLabel)studentCodeHudLabel.textContent=currentCode.startsWith('999')?'試玩代碼':'學生代碼';
   studentCodeDisplay.textContent=currentCode;
   studentCodeHud.hidden=!currentCode;
@@ -120,7 +132,10 @@ function persist(){
   syncSurveyReminder();
   syncStudentCode();
   if(audioPreview||pretestPreview)return;
-  try{localStorage.setItem(keyName,JSON.stringify(state));}catch{}
+  try{
+    if(state.guideCompleted)localStorage.setItem(tutorialKey,'true');
+    if(state.classRun)localStorage.setItem(progressKey(state.classRun.studentCode),JSON.stringify(state));
+  }catch{}
 }
 function formatTime(seconds){
   return [Math.floor(seconds/60),seconds%60].map(value=>String(value).padStart(2,'0')).join(':');
@@ -1253,8 +1268,9 @@ function focusAssessmentAnswer(){
   const answer=assessmentQuestion.querySelector('input:checked')??assessmentQuestion.querySelector('input');
   answer?.focus({preventScroll:true});
 }
-assessmentQuestion.addEventListener('keydown',event=>{
-  if(event.key!=='Enter'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
+assessmentDialog.addEventListener('keydown',event=>{
+  const nextKey=event.code==='KeyE'||(event.key==='Enter'&&assessmentQuestion.contains(event.target));
+  if(!nextKey||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
   event.preventDefault();
   if(!event.repeat&&!assessmentNext.disabled)assessmentForm.requestSubmit();
 });
@@ -1311,9 +1327,7 @@ assessmentDialog.addEventListener('cancel',event=>{
   if(pretestPreview||assessmentPhase==='post')event.preventDefault();
   else assessmentPhase=null;
 });
-$('student-records').hidden=!freshAssessmentRun()||Boolean(state.assessments?.pre?.submitted);
-studentCode.value=state.classRun?.studentCode??'';
-studentCode.readOnly=Boolean(state.classRun);
+studentCode.value='';
 studentCode.addEventListener('input',()=>{
   studentCode.value=studentCode.value.normalize('NFKC').replace(/[^0-9]/g,'');
   studentCode.setCustomValidity('');
@@ -1331,15 +1345,20 @@ studentCode.addEventListener('keydown',event=>{
   if(!event.repeat)startButton.click();
 });
 startButton.onclick=()=>{
-  if(!world||guideRequired())return;
-  if(freshAssessmentRun()&&!state.classRun){
-    if(!studentCode.checkValidity()){
-      studentCode.setCustomValidity('請輸入老師分配的五位數代碼。例如四年甲班 1 號填 40101。');
-      studentCode.reportValidity();return;
-    }
-    const entered=studentCode.value;
-    state.classRun={studentCode:entered,runId:crypto.randomUUID()};
-    studentCode.value=entered;studentCode.readOnly=true;
+  if(!world||intro.hidden||guideRequired())return;
+  if(!studentCode.checkValidity()){
+    studentCode.setCustomValidity('請輸入老師分配的五位數代碼。例如四年甲班 1 號填 40101。');
+    studentCode.reportValidity();
+    return;
+  }
+  const entered=studentCode.value;
+  if(state.classRun?.studentCode!==entered){
+    const watched=state.guideCompleted;
+    state=restorePlayer(entered)??emptyState();
+    if(watched)state.guideCompleted=true;
+    state.classRun??={studentCode:entered,runId:crypto.randomUUID()};
+    updateNotebook();
+    persist();
   }
   startGameClock();
   startBackground();
@@ -1389,9 +1408,20 @@ $('confirm-reset').onclick=()=>{
   stopFireworks();
   doorSound?.stop();
   replayingExit=false;
-  clearMoves();state={done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}};
+  clearMoves();
+  const activeCode=state.classRun?.studentCode;
+  try{
+    if(activeCode){
+      localStorage.removeItem(progressKey(activeCode));
+      if(legacyProgress?.classRun?.studentCode===activeCode){
+        localStorage.removeItem(keyName);
+        legacyProgress=null;
+      }
+    }
+    localStorage.removeItem(tutorialKey);
+  }catch{}
+  state=emptyState();
   draftCode='';draftStartedAt=undefined;
-  studentCode.readOnly=false;
   studentCode.value='';
   studentCode.setCustomValidity('');
   playing=false;intro.hidden=false;$('student-records').hidden=false;setMotion();

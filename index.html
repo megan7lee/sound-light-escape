@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./style.css?v=landscape-stage">
   <link rel="stylesheet" href="./intro-guide.css?v=adaptive-entrance">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=adaptive-entrance"></script>
-  <script defer src="./intro-guide.mjs?v=watch-only"></script>
+  <script type="module" src="./game.mjs?v=player-code-keys"></script>
+  <script defer src="./intro-guide.mjs?v=player-code-keys"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -102,8 +102,8 @@
               <p id="guide-required" class="guide-required">先完成玩法動畫，再輸入遊戲代碼。</p>
               <div id="student-records">
                 <label for="student-code">輸入五位數遊戲代碼</label>
-                <input id="student-code" type="text" disabled inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])|999(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="guide-required student-records-note guest-records-note" required>
-                <small id="student-records-note">輸入老師分配的代碼。例如四年甲班 1 號填 40101。</small>
+                <input id="student-code" type="text" disabled inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])|999(0[1-9]|[1-9][0-9])" placeholder="請輸入遊戲代碼" autocomplete="off" aria-describedby="guide-required student-records-note guest-records-note" required>
+                <small id="student-records-note">輸入老師分配的代碼。例如四年甲班 1 號填 40101。用同一個代碼可接續這台裝置的進度。</small>
                 <small id="guest-records-note"><strong>非學生試玩</strong>｜請使用老師分配的五位數試玩代碼，每人使用不同代碼。</small>
               </div>
               <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">2 開始前測 →</span></button>
@@ -206,7 +206,7 @@
         <div class="guide-buttons">
           <button id="intro-guide-prev" type="button">上一步</button>
           <button id="intro-guide-play" type="button">暫停</button>
-          <button id="intro-guide-next" type="button" class="primary">下一步</button>
+          <button id="intro-guide-next" type="button" class="primary" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd><span id="intro-guide-next-label">下一步</span></button>
         </div>
       </div>
     </div>
@@ -219,7 +219,7 @@
       <p id="assessment-status" role="status"></p>
       <div class="actions">
         <button id="assessment-back" type="button">上一題</button>
-        <button id="assessment-next" type="submit" disabled class="primary" aria-keyshortcuts="Enter"><kbd>Enter</kbd> <span id="assessment-next-label">下一題</span></button>
+        <button id="assessment-next" type="submit" disabled class="primary" aria-keyshortcuts="E Enter"><kbd aria-hidden="true">E</kbd><kbd aria-hidden="true">Enter</kbd> <span id="assessment-next-label">下一題</span></button>
       </div>
     </form>
   </dialog>
@@ -241,7 +241,7 @@
     </section>
   </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
-    <div class="compact"><h2 id="reset-title">重新開始？</h2><p>這會清除目前瀏覽器的機關紀錄與出口密碼。</p><div class="actions"><button id="cancel-reset" type="button" aria-keyshortcuts="Escape" autofocus><kbd aria-hidden="true">Esc</kbd>保留進度</button><button id="confirm-reset" class="primary" type="button" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd>確認重新開始</button></div></div>
+    <div class="compact"><h2 id="reset-title">重新開始？</h2><p>這會清除本次玩家在這台裝置上的機關紀錄與出口密碼。</p><div class="actions"><button id="cancel-reset" type="button" aria-keyshortcuts="Escape" autofocus><kbd aria-hidden="true">Esc</kbd>保留進度</button><button id="confirm-reset" class="primary" type="button" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd>確認重新開始</button></div></div>
   </dialog>
 </body>
 </html>
