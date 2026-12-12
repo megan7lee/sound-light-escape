@@ -205,7 +205,7 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 .bench-controls .lab-controls{gap:.23rem;margin:.25rem 0}
 .bench-controls .lab-controls button{font-size:.78rem;min-height:33px;padding:.12rem .36rem}
 .orientation{font-size:.91rem;color:#fff4df;border-color:#b9966f}
-@media(max-height:615px),(max-width:760px){
+@media(max-height:615px),(max-width:820px){
   .room-list>summary{display:list-item;cursor:pointer;font-size:.78rem;color:var(--muted);width:max-content;margin:.18rem 0}
   .room-list[open] .notes{position:absolute;z-index:4;left:.45rem;right:.45rem;top:3.1rem;padding:.47rem .58rem;background:#271e26;border:1px solid #936f57;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:.34rem}
   .room-list[open] .notes li{font-size:.7rem}
@@ -217,7 +217,7 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
   .room-objective{grid-template-columns:max-content 1fr;padding:.28rem .4rem}
   .bench-controls .feedback{margin:.26rem 0;padding:.31rem .43rem}
 }
-@media(max-width:760px){
+@media(max-width:820px){
   body{gap:.27rem;padding-bottom:.35rem}
   .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:.35rem}
   .notebook,.bench-controls{grid-column:1;grid-row:2;padding:.44rem .58rem}
@@ -263,7 +263,7 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 }
 .avatar-mood canvas{width:55px;height:55px;border:1px solid #ae8a6c;border-radius:10px}
 .avatar-mood span{background:#261e24f5;color:#fff1dd;font-size:.77rem;font-weight:650;border:1px solid #866853;border-radius:5px;padding:.14rem .3rem}
-@media(max-width:760px),(max-height:615px){
+@media(max-width:820px),(max-height:615px){
   .room-objective{padding:.36rem .49rem}
   .avatar-mood{bottom:.34rem;left:.38rem}
   .avatar-mood canvas{width:43px;height:43px}
@@ -279,7 +279,7 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 #digit-number{font:800 clamp(2.15rem,8vw,3.5rem)/1.45 ui-monospace,monospace;color:#ffdb87}
 #digit-note{font-size:.9rem;color:var(--muted);margin:0 0 .6rem}
 .arrival-note{margin:.34rem 0 .45rem;padding:.42rem .5rem;border-left:2px solid var(--amber);color:#f5dfc0;font-size:.83rem;line-height:1.43}
-@media(max-width:760px){
+@media(max-width:820px){
   .notebook .arrival-note{grid-column:1 / -1;grid-row:3;margin:.16rem 0;font-size:.73rem;padding:.24rem .4rem}
   .notebook .room-list{grid-row:4}
   .notebook .code-box{grid-row:5}
@@ -295,11 +295,11 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 @media (pointer:coarse){
   .bench-head button,.bench-controls .actions button,.bench-controls .lab-controls button{min-height:44px}
 }
-@media (max-width:760px){
+@media (max-width:820px){
   .layout:has(.bench-controls:not([hidden])){grid-template-rows:minmax(120px,1fr) minmax(0,auto)}
   .bench-controls{max-height:58dvh}
 }
-@media (orientation:landscape) and (min-width:620px) and (max-width:760px){
+@media (orientation:landscape) and (min-width:620px) and (max-width:820px){
   .layout:has(.bench-controls:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(290px,47%);grid-template-rows:minmax(0,1fr)}
   .bench-controls{grid-column:2;grid-row:1;max-height:none}
   .bench-controls .room-objective p{font-size:.9rem;line-height:1.32}
@@ -346,3 +346,7 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 #clue-task{margin:0;color:inherit}
 #clue-dialog .actions{margin-top:.85rem}
 #cancel-clue{min-height:44px}
+
+@media (orientation:landscape) and (max-height:520px){
+  .bench-controls .actions{position:sticky;bottom:0;z-index:1;margin-bottom:0;padding-block:.18rem;background:var(--panel)}
+}

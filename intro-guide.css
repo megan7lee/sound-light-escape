@@ -1,6 +1,49 @@
-.intro-actions{display:flex;flex-wrap:wrap;gap:.38rem;margin-top:.75rem}
-.intro-actions .primary,.intro-actions #play-intro-guide{margin:0;padding:.43rem .68rem}
-#play-intro-guide span{color:var(--amber);margin-right:.18rem}
+.layout:has(.intro:not([hidden])){grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.layout:has(.intro:not([hidden])) .notebook,.stage:has(.intro:not([hidden])) .controls{display:none}
+.intro{align-items:safe center;overflow-y:auto;overscroll-behavior:contain}
+.intro-content{width:min(430px,100%)}
+.intro h2{font-size:clamp(2rem,5.2vw,4rem);text-wrap:balance}
+.intro-entry{display:grid;justify-items:start;gap:.46rem;margin-top:1.05rem}
+.intro-entry #play-intro-guide,.intro-entry #start{min-height:48px;margin:0;padding:.42rem .75rem}
+#play-intro-guide{
+  display:flex;align-items:center;justify-content:center;gap:.45rem;
+  background:#ffd091;color:#342019;border-color:#ffe3b5;font-weight:800;
+}
+#play-intro-guide:hover:not(:disabled){background:#ffe0b2}
+#play-intro-guide span{
+  display:grid;place-items:center;min-width:1.55rem;aspect-ratio:1;
+  background:#473025;color:#fff1da;border-radius:50%;
+}
+.intro p.guide-required{max-width:none;margin:0;color:#ffdfa8;font-size:.84rem}
+.intro-entry #student-records{width:min(100%,22rem);max-width:none;margin:0;gap:.15rem;line-height:1.35}
+#student-records label{color:#fff1d9;font-weight:750}
+#student-records input{width:min(100%,16rem);min-height:44px}
+#student-records input:disabled{opacity:.78}
+.intro-entry .boot:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .intro-entry:has(#guide-required:not([hidden])) #play-intro-guide{animation:guide-entry-bob 1.6s ease-in-out infinite}
+  .intro-entry #play-intro-guide:is(:focus-visible,:hover){animation-play-state:paused}
+}
+@keyframes guide-entry-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media(max-width:580px){
+  .intro{background:linear-gradient(90deg,#20171bf7,#20171bc9)}
+  .intro h2{font-size:clamp(1.86rem,8vw,2.75rem);margin-top:.25rem}
+  .intro-entry{justify-items:stretch;margin-top:.85rem}
+  .intro-entry #student-records,.intro-entry #student-records input{width:100%}
+  .intro-entry #start{text-align:center}
+  .mast,.brand,.tools{flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-height:570px) and (min-width:620px){
+  .intro{padding:clamp(.55rem,2vw,1.35rem)}
+  .intro-content{width:min(100%,720px);display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:.8rem}
+  .intro h2{font-size:clamp(1.7rem,4.4vw,2.7rem);margin-top:.25rem}
+  .intro-copy p:not(.eyebrow){font-size:.82rem;margin-top:.4rem}
+  .intro-entry{margin-top:0;gap:.24rem}
+  .intro-entry #play-intro-guide,.intro-entry #start{min-height:44px}
+}
+@media(pointer:coarse){
+  #intro-guide .guide-footer button,#intro-guide .guide-header button{min-height:44px}
+}
 #intro-guide{width:min(calc(100% - 1.4rem),590px)}
 .guide-content{padding:clamp(.75rem,3vw,1.45rem);display:grid;gap:.7rem}
 .guide-header,.guide-footer,.guide-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
@@ -8,7 +51,6 @@
 .guide-header h2{font-size:clamp(1.02rem,4vw,1.35rem)}
 .guide-slide h3{color:var(--amber);margin-top:.55rem}
 .guide-slide p{max-width:36em;color:#f1e2d7;font-size:.94rem}
-.intro p.guide-required{max-width:32ch;margin-top:.48rem;color:var(--amber);font-size:.82rem}
 .guide-footer{border-top:1px solid #6b5146;padding-top:.58rem;color:var(--muted);font-size:.84rem}
 .guide-footer button,.guide-header button{min-height:36px;padding:.3rem .54rem;font-size:.84rem}
 .guide-flow{list-style:none;counter-reset:guide-flow;display:grid;gap:.35rem;margin:.55rem 0 0;padding:0}

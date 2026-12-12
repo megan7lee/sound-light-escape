@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=task-table">
-  <link rel="stylesheet" href="./intro-guide.css?v=task-table">
+  <link rel="stylesheet" href="./style.css?v=adaptive-entrance">
+  <link rel="stylesheet" href="./intro-guide.css?v=adaptive-entrance">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=faded-53-86"></script>
+  <script type="module" src="./game.mjs?v=adaptive-entrance"></script>
   <script defer src="./intro-guide.mjs?v=watch-only"></script>
 </head>
 <body>
@@ -92,21 +92,23 @@
         </div>
         <div class="intro" id="intro">
           <div class="intro-content">
-            <p class="eyebrow">第三人稱科學密室</p>
-            <h2>地下<br>寶石工坊<span>。</span></h2>
-            <p>工坊熄燈了。扮演學徒琥珀，循著師傅留下的字條，在十間密室裡找線索、推理聲光機關，找回升降門的密碼。</p>
-            <div id="student-records" hidden>
-              <label for="student-code">遊戲代碼</label>
-              <input id="student-code" type="text" inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])|999(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="student-records-note guest-records-note" required>
-              <small id="student-records-note">輸入年級、兩位班級、兩位座號。四年甲班 1 號填 40101，四年乙班 8 號填 40208。</small>
-              <small id="guest-records-note"><strong>非學生試玩</strong>｜請使用老師分配的五位數試玩代碼，每人使用不同代碼。</small>
+            <div class="intro-copy">
+              <p class="eyebrow">第三人稱科學密室</p>
+              <h2>地下寶石工坊<span>。</span></h2>
+              <p>操控琥珀探索十間密室，破解聲光機關，找回升降門密碼。</p>
             </div>
-            <div class="intro-actions">
+            <div class="intro-entry">
               <button type="button" id="play-intro-guide" aria-haspopup="dialog"><span>1</span> 觀看玩法動畫</button>
-              <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">正在準備工坊…</span></button>
+              <p id="guide-required" class="guide-required">先完成玩法動畫，再輸入遊戲代碼。</p>
+              <div id="student-records">
+                <label for="student-code">輸入五位數遊戲代碼</label>
+                <input id="student-code" type="text" disabled inputmode="numeric" maxlength="5" pattern="4(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])|999(0[1-9]|[1-9][0-9])" placeholder="40101" autocomplete="off" aria-describedby="guide-required student-records-note guest-records-note" required>
+                <small id="student-records-note">輸入老師分配的代碼。例如四年甲班 1 號填 40101。</small>
+                <small id="guest-records-note"><strong>非學生試玩</strong>｜請使用老師分配的五位數試玩代碼，每人使用不同代碼。</small>
+              </div>
+              <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">2 開始前測 →</span></button>
+              <p id="boot-status" class="boot" role="status"></p>
             </div>
-            <p id="guide-required" class="guide-required" hidden>先看「1 觀看玩法動畫」，再輸入代碼並開始前測。</p>
-            <p id="boot-status" class="boot" role="status"></p>
           </div>
         </div>
         <a id="survey-reminder" class="report-survey" href="https://docs.google.com/forms/d/e/1FAIpQLSeX7CTjb6sut2e3UHkAvJQRWRqbt8rB_0xo7fDjL82iCeAkvg/viewform" target="_blank" rel="noopener noreferrer" aria-label="第 3 步：填寫遊戲後問卷（另開分頁）" hidden>

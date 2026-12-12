@@ -349,7 +349,7 @@ async function celebrateEscape(){
   },3400);
 }
 const roomList=document.querySelector('.room-list');
-const narrowLayout=window.matchMedia('(max-width:760px), (max-height:615px)');
+const narrowLayout=window.matchMedia('(max-width:820px), (max-height:615px)');
 function updateRoomList(){roomList.open=!narrowLayout.matches;}
 narrowLayout.addEventListener('change',updateRoomList);
 updateRoomList();
