@@ -16,10 +16,12 @@ const assessmentDialog=$('assessment-dialog'), assessmentForm=$('assessment-form
 const clueDialog=$('clue-dialog'), closeClueButton=$('close-clue'), cancelClueButton=$('cancel-clue');
 let pendingStation=null;
 const assessmentQuestion=$('assessment-question'), assessmentStatus=$('assessment-status');
+const assessmentNext=$('assessment-next');
 const renderRecovery=$('render-recovery');
 const surveyReminder=$('survey-reminder');
 const surveyFormUrl=surveyReminder?.href;
-let assessmentPhase=null, confirmingBlanks=false;
+let assessmentPhase=null;
+const isAssessmentAnswer=answer=>/^[ABCD]$/.test(answer);
 let session=null, draggingPart=false;
 const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
 const startButton=$('start');
@@ -1213,7 +1215,6 @@ function showAssessment(phase){
   if(phase==='post')void prepareFireworks();
   clearMoves();
   assessmentPhase=phase;
-  confirmingBlanks=false;
   const count=state.assessments.pre?.answers.length??assessments[phase].length;
   const quiz=state.assessments[phase]??={index:0,answers:Array(count).fill(''),submitted:false};
   $('assessment-title').textContent=pretestPreview?'遊戲前測試做':phase==='pre'?'遊戲前測':'戶外通關後測';
@@ -1224,13 +1225,13 @@ function showAssessment(phase){
   setMotion();
 }
 function renderAssessment(quiz){
-  confirmingBlanks=false;
   const [title,prompt,options]=assessments[assessmentPhase][quiz.index];
   const count=quiz.answers.length;
   $('assessment-progress').textContent=`第 ${quiz.index+1}／${count} 題`;
   $('assessment-back').disabled=quiz.index===0;
   $('assessment-next-label').textContent=quiz.index===count-1?'交卷':'下一題';
-  assessmentStatus.textContent='';
+  assessmentNext.disabled=!isAssessmentAnswer(quiz.answers[quiz.index]);
+  assessmentStatus.textContent=assessmentNext.disabled?'請先選一個答案。':'';
   assessmentQuestion.replaceChildren(element('legend',title+'　'+prompt));
   options.forEach((option,index)=>{
     const value='ABCD'[index];
@@ -1240,7 +1241,8 @@ function renderAssessment(quiz){
     radio.checked=quiz.answers[quiz.index]===value;
     radio.addEventListener('change',()=>{
       quiz.answers[quiz.index]=value;
-      confirmingBlanks=false;assessmentStatus.textContent='';
+      assessmentNext.disabled=false;
+      assessmentStatus.textContent='';
       persist();
     });
     label.append(radio,element('span',value+'. '+option));
@@ -1254,7 +1256,7 @@ function focusAssessmentAnswer(){
 assessmentQuestion.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
   event.preventDefault();
-  if(!event.repeat)assessmentForm.requestSubmit();
+  if(!event.repeat&&!assessmentNext.disabled)assessmentForm.requestSubmit();
 });
 $('assessment-back').onclick=()=>{
   const quiz=state.assessments[assessmentPhase];
@@ -1272,16 +1274,19 @@ assessmentForm.onsubmit=e=>{
     showAssessment('pre');
     return;
   }
+  if(!isAssessmentAnswer(quiz.answers[quiz.index]))return;
   if(quiz.index<quiz.answers.length-1){
     quiz.index++;
     persist();renderAssessment(quiz);
     focusAssessmentAnswer();
     return;
   }
-  const unanswered=quiz.answers.filter(answer=>!answer).length;
-  if(unanswered&&!confirmingBlanks){
-    assessmentStatus.textContent=`還有 ${unanswered} 題空白，可回上一題補答，或再按一次「交卷」。`;
-    confirmingBlanks=true;
+  const missing=quiz.answers.findIndex(answer=>!isAssessmentAnswer(answer));
+  if(missing!==-1){
+    quiz.index=missing;
+    persist();
+    renderAssessment(quiz);
+    focusAssessmentAnswer();
     return;
   }
   if(pretestPreview){
