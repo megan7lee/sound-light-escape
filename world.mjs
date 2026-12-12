@@ -288,26 +288,26 @@ export function createWorld(canvas, markers, lessons, event) {
       box('桌腳',x+side*1.20,.42,-2.53,.12,.84,.13,frame);
       box('桌側橫板',x+side*1.20,.24,-1.99,.11,.1,1.1,frame);
     }
+    box('壁面標牌框',x,2.40,-2.96,2.75,.79,.14,frame);
+    const label=B.MeshBuilder.CreatePlane('牆面關名',{width:2.64,height:.71},scene);
+    label.position=vec(x,2.40,-2.872);label.rotation.y=Math.PI;
+    const tex=new B.DynamicTexture('station '+i,{width:1536,height:416},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+    tex.anisotropicFilteringLevel=8;
+    const ctx=tex.getContext();
+    ctx.fillStyle='#151c23';ctx.fillRect(0,0,1536,416);
+    ctx.strokeStyle='#d6ab74';ctx.lineWidth=8;ctx.strokeRect(18,18,1500,380);
+    ctx.textBaseline='alphabetic';
+    ctx.font='700 86px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillStyle='#a6e3d2';
+    ctx.fillText(String(i+1).padStart(2,'0')+'　'+lessons[i].group,72,139);
+    ctx.font='800 166px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillStyle='#fff8e9';
+    ctx.fillText(lessons[i].name,72,322,1392);
+    tex.update();
+    const signMat=new B.StandardMaterial('room plaque '+i,scene);
+    signMat.emissiveTexture=tex;signMat.disableLighting=true;signMat.backFaceCulling=false;
+    label.material=signMat;
     if(lessons[i].choice?.kind!=='mirrors'){
-      box('壁面標牌框',x,2.40,-2.96,2.75,.79,.14,frame);
-      const label=B.MeshBuilder.CreatePlane('牆面關名',{width:2.64,height:.71},scene);
-      label.position=vec(x,2.40,-2.872);label.rotation.y=Math.PI;
-      const tex=new B.DynamicTexture('station '+i,{width:1536,height:416},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
-      tex.anisotropicFilteringLevel=8;
-      const ctx=tex.getContext();
-      ctx.fillStyle='#151c23';ctx.fillRect(0,0,1536,416);
-      ctx.strokeStyle='#d6ab74';ctx.lineWidth=8;ctx.strokeRect(18,18,1500,380);
-      ctx.textBaseline='alphabetic';
-      ctx.font='700 86px "PingFang TC","Microsoft JhengHei",sans-serif';
-      ctx.fillStyle='#a6e3d2';
-      ctx.fillText(String(i+1).padStart(2,'0')+'　'+lessons[i].group,72,139);
-      ctx.font='800 166px "PingFang TC","Microsoft JhengHei",sans-serif';
-      ctx.fillStyle='#fff8e9';
-      ctx.fillText(lessons[i].name,72,322,1392);
-      tex.update();
-      const signMat=new B.StandardMaterial('room plaque '+i,scene);
-      signMat.emissiveTexture=tex;signMat.disableLighting=true;signMat.backFaceCulling=false;
-      label.material=signMat;
       lights[i]=box('機關狀態燈',x+.86,1.77,-2.76,.255,.105,.115,standby);
     }
 
