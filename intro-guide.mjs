@@ -59,7 +59,8 @@ function markGuideComplete(){
 }
 
 dialog.addEventListener('keydown',event=>{
-  if(event.code!=='KeyE'||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
+  const nextKey=event.code==='KeyE'||event.code==='Space';
+  if(!nextKey||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
   event.preventDefault();
   if(!event.repeat)next.click();
 });

@@ -1269,7 +1269,9 @@ function focusAssessmentAnswer(){
   answer?.focus({preventScroll:true});
 }
 assessmentDialog.addEventListener('keydown',event=>{
-  const nextKey=event.code==='KeyE'||(event.key==='Enter'&&assessmentQuestion.contains(event.target));
+  const onAnswer=assessmentQuestion.contains(event.target);
+  const spaceAfterSelection=event.code==='Space'&&onAnswer&&event.target.matches('input[type="radio"]:checked');
+  const nextKey=event.code==='KeyE'||(event.key==='Enter'&&onAnswer)||spaceAfterSelection;
   if(!nextKey||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
   event.preventDefault();
   if(!event.repeat&&!assessmentNext.disabled)assessmentForm.requestSubmit();

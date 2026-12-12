@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./style.css?v=landscape-stage">
   <link rel="stylesheet" href="./intro-guide.css?v=adaptive-entrance">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=player-code-keys"></script>
-  <script defer src="./intro-guide.mjs?v=player-code-keys"></script>
+  <script type="module" src="./game.mjs?v=next-shortcuts"></script>
+  <script defer src="./intro-guide.mjs?v=next-shortcuts"></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -206,7 +206,7 @@
         <div class="guide-buttons">
           <button id="intro-guide-prev" type="button">上一步</button>
           <button id="intro-guide-play" type="button">暫停</button>
-          <button id="intro-guide-next" type="button" class="primary" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd><span id="intro-guide-next-label">下一步</span></button>
+          <button id="intro-guide-next" type="button" class="primary" aria-keyshortcuts="E Space"><kbd aria-hidden="true">E</kbd><kbd aria-hidden="true">空白鍵</kbd><span id="intro-guide-next-label">下一步</span></button>
         </div>
       </div>
     </div>
@@ -219,7 +219,7 @@
       <p id="assessment-status" role="status"></p>
       <div class="actions">
         <button id="assessment-back" type="button">上一題</button>
-        <button id="assessment-next" type="submit" disabled class="primary" aria-keyshortcuts="E Enter"><kbd aria-hidden="true">E</kbd><kbd aria-hidden="true">Enter</kbd> <span id="assessment-next-label">下一題</span></button>
+        <button id="assessment-next" type="submit" disabled class="primary" aria-keyshortcuts="E Space Enter"><kbd aria-hidden="true">E</kbd><kbd aria-hidden="true">空白鍵</kbd> <span id="assessment-next-label">下一題</span></button>
       </div>
     </form>
   </dialog>
