@@ -347,6 +347,38 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 #clue-dialog .actions{margin-top:.85rem}
 #cancel-clue{min-height:44px}
 
+@media (orientation:landscape) and (max-width:1100px) and (max-height:540px){
+  body{gap:.2rem;padding-bottom:.25rem}
+  .wrap,.mast{width:calc(100% - .55rem)}
+  .mast{min-height:0;padding:.18rem 0;gap:.35rem}
+  .mast .brand-icon,.brand p,.stage .controls{display:none}
+  .brand h1{font-size:1.08rem}
+  .tools button,.volume-control input{min-height:36px}
+  .layout{position:relative;grid-template:minmax(0,1fr) / minmax(0,1fr);gap:.3rem}
+  .layout:has(.bench-controls:not([hidden])){
+    grid-template:minmax(0,1fr) / minmax(0,1fr) clamp(205px,30vw,285px)
+  }
+  .bench-controls{grid-area:1 / 2;max-height:none;padding:.42rem .48rem}
+  .bench-head h2{font-size:1.08rem}
+  .bench-head button,.bench-controls .actions button{padding-inline:.4rem}
+  .notebook{
+    position:absolute;inset:auto .45rem .45rem auto;z-index:3;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.12rem .4rem;
+    width:min(220px,37vw);padding:.33rem .48rem;background:#251d23f0;
+  }
+  .notebook .progress-head,.notebook .progress-line,.notebook .arrival-note{grid-column:1 / -1}
+  .notebook .progress-head h2{font-size:.86rem}
+  .notebook .arrival-note{grid-row:3;margin:0;font-size:.73rem}
+  .notebook:has(.room-list:not([open])) .arrival-note{display:none}
+  .notebook .room-list{grid-column:1;grid-row:4}
+  .notebook .code-box{grid-column:1;grid-row:5;margin:0;padding:0;border:0;font-size:.71rem}
+  .notebook .practice-lock{grid-column:2;grid-row:4 / span 2;min-height:34px;margin:0;padding:.13rem .34rem;font-size:.72rem}
+  .notebook .room-list[open] .notes{
+    top:auto;bottom:calc(100% + .28rem);left:auto;right:0;
+    width:min(350px,76vw);max-height:48dvh;overflow:auto
+  }
+}
+
 @media (orientation:landscape) and (max-height:520px){
   .bench-controls .actions{position:sticky;bottom:0;z-index:1;margin-bottom:0;padding-block:.18rem;background:var(--panel)}
 }
