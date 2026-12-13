@@ -1,3 +1,4 @@
+import { canonPieces } from './canon-audio.mjs?v=canon';
 import { curriculum } from './curriculum.mjs?v=joined-mirrors';
 
 // 約 20 °C 的空氣、淡水，以及沿木紋傳播的木材例值（公尺／秒）。
@@ -31,8 +32,8 @@ export function mirrorHitsTarget(angle){
 }
 const outcome=(label,test)=>({label,test});
 const recording=(file,seconds,volume=.52)=>({recording:'./media/recordings/'+file,seconds,volume});
-const loopRecording=(file,seconds,volume)=>({...recording(file,seconds,volume),loop:true});
-const mediumMusic=loopRecording('room-04-music.m4a',18,.45);
+const canon=(synth,volume,loop=true)=>({synth,volume,loop});
+const mediumMusic=canon('travel',.45);
 export const rubberTools={
   '發聲':['撥片',22,.13], '輕撥':['軟撥片',10,.07],
   '減振':['減振墊',5,.035], '靜止':['止振夾',0,0]
@@ -55,12 +56,12 @@ const soundExamples={
       [960,.11,.14,.065],[730,.10,.18,.24],
       [960,.11,.14,.065],[730,.10,.18]
     ]},
-    music:recording('room-08-music.m4a',21,.52)
+    music:canon('musicBox',.52,false)
   },
   phone:{
-    taut:loopRecording('room-09-faded-53-86.m4a',33,.52),
-    loose:loopRecording('room-09-faded-53-86.m4a',33,.065),
-    held:loopRecording('room-09-faded-53-86.m4a',33,.025)
+    taut:canon('echo',.52),
+    loose:canon('echo',.065),
+    held:canon('echo',.025)
   }
 };
 function appliedLab(spec){
@@ -71,7 +72,7 @@ function appliedLab(spec){
     feedback:s=>options[s.mode]?.message??'把一個零件拖進測試座。',
     recordingNote:kind==='animal'?'拖入樣本可聽現場錄音片段。':'',
     result:outcome(conclusion,s=>tasks?Boolean(s.mode):s.mode===answer),
-    music:kind==='medium'?'孤勇者':kind==='signal'?'爺爺泡的茶':kind==='phone'?'Faded':undefined,
+    music:canonPieces[{medium:'travel',signal:'musicBox',phone:'echo'}[kind]]?.name,
     audio:soundExamples[kind],
     draw:s=>({kind,mode:s.mode,option:options[s.mode],seen:s.seen,transmission:s.transmission})
   };
@@ -85,9 +86,9 @@ export const labs=[
     initial:{mode:'發聲',seen:[],vibration:rubberTools['發聲'][1]},
     feedback:s=>s.mode==='靜止'?'橡皮筋停止振動，聲音也停止。':'橡皮筋振動時發出聲音。',
     result:outcome('振動產生聲音。',s=>s.mode==='靜止'&&s.seen.includes('靜止')),
-    music:'Gangnam Style',
+    music:canonPieces.strings.name,
     audio:Object.fromEntries(Object.entries(rubberTools).map(([id,[,,volume]])=>[
-      id,loopRecording('room-01-music.m4a',16,volume*3)
+      id,canon('strings',volume*3)
     ])),
     draw:s=>({kind:'wave',equipment:'rubber',a:s.vibration,count:5,label:s.vibration?'振動中':'目前靜止'})
   },
@@ -98,8 +99,8 @@ export const labs=[
     initial:{mode:'',seen:[]},
     feedback:s=>drumTools[s.mode]?`${drumTools[s.mode][0]}已試敲。比較線條的上下起伏，以及聽到的鼓聲大小。`:'等候敲擊。',
     result:outcome('敲得越用力，鼓面的振動幅度越大，聲音也越大。',s=>s.mode==='重'),
-    music:'黑白咕咕雞',
-    audio:Object.fromEntries(Object.entries(drumTools).map(([id,[,,volume]])=>[id,loopRecording('room-02-music.m4a',14,volume*3)])),
+    music:canonPieces.rhythm.name,
+    audio:Object.fromEntries(Object.entries(drumTools).map(([id,[,,volume]])=>[id,canon('rhythm',volume*3)])),
     draw:s=>({kind:'wave',equipment:'drum',a:drumTools[s.mode]?.[1]??0,count:4,label:drumTools[s.mode]?.[0]??'等候敲擊'})
   },
   appliedLab(curriculum[2]),

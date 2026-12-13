@@ -1,5 +1,6 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs } from './labs.mjs?v=faded-53-86';
+import { labs } from './labs.mjs?v=canon';
+import { canonBuffer } from './canon-audio.mjs?v=canon';
 import { story } from './story.mjs?v=clear-room-tasks';
 import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=sharp-mobile';
 import { recordsEnabled, submitRecord } from './records.mjs?v=privacy-notice';
@@ -38,10 +39,7 @@ const entryChime={sequence:[
   [523.25,.052,.17,.02],
   [659.25,.06,.36]
 ]};
-const correctChime={
-  harmonics:[0,1,.06,.28,.27,.08],attack:.006,
-  sequence:[[783.99,.13,.14,.064],[659.25,.11,.16,.057],[1046.50,.145,.55]]
-};
+const correctChime={synth:'success',volume:.50};
 const mediumPlaybackRates={wood:1.25,water:1,air:.8};
 const retryChime={
   harmonics:[0,1,.27,.065],attack:.032,
@@ -70,7 +68,7 @@ let backgroundTrack, backgroundGain, backgroundPlaying=false, backgroundStarted=
 let guideOpen=false;
 let feedbackTone;
 const recordingBuffers=new Map();
-let playingRecording;
+let playingSample, buttonNote=0;
 const tutorialKey=keyName+':guide';
 const progressKey=code=>keyName+':player:'+code;
 const emptyState=()=>({done:0,exitUnlocked:false,escaped:false,clues:[],roomTimes:{}});
@@ -469,7 +467,7 @@ $('close-activity').onclick=leaveActivity;
 
 function stopTone(){
   playbackRevision++;
-  playingRecording=undefined;
+  playingSample=undefined;
   duckBackground(false);
   if(!playingTone)return;
   const oscillator=playingTone;
@@ -588,8 +586,8 @@ function playTone(tone,{feedback=false,experiment=false,keepExperiment=false}={}
   try {
     if(!soundContext())return;
     if(feedback&&feedbackTone)feedbackTone.stop();
-    if(tone.recording){
-      playRecording(tone,playbackRevision,experiment);
+    if(tone.recording||tone.synth){
+      void playSample(tone,playbackRevision,experiment,feedback);
       return;
     }
     const sequence=tone.sequence??[tone];
@@ -626,15 +624,14 @@ function playTone(tone,{feedback=false,experiment=false,keepExperiment=false}={}
   } catch {}
 }
 function playExperimentTone(tone){
-  if(tone?.loop&&playingRecording?.file===tone.recording){
-    playingRecording.gain.setTargetAtTime(tone.volume,audio.currentTime,.035);
-    if(tone.rate!==undefined)playingRecording.rate.setTargetAtTime(tone.rate,audio.currentTime,.06);
+  if(tone?.loop&&playingSample?.key===(tone.synth??tone.recording)){
+    playingSample.gain.setTargetAtTime(tone.volume,audio.currentTime,.035);
+    if(tone.rate!==undefined)playingSample.rate.setTargetAtTime(tone.rate,audio.currentTime,.06);
     return;
   }
   playTone(tone,{experiment:true});
 }
-async function playRecording(tone,revision,experiment){
-  const file=tone.recording;
+function recordingBuffer(file){
   let buffer=recordingBuffers.get(file);
   if(!buffer){
     buffer=fetch(new URL(file,import.meta.url))
@@ -642,11 +639,18 @@ async function playRecording(tone,revision,experiment){
         if(!response.ok)throw new Error('錄音檔讀取失敗');
         return response.arrayBuffer();
       })
-      .then(bytes=>audio.decodeAudioData(bytes));
+      .then(bytes=>audio.decodeAudioData(bytes))
+      .catch(error=>{
+        recordingBuffers.delete(file);
+        throw error;
+      });
     recordingBuffers.set(file,buffer);
   }
+  return buffer;
+}
+async function playSample(tone,revision,experiment,feedback){
   try{
-    const decoded=await buffer;
+    const decoded=tone.synth?canonBuffer(audio,tone.synth):await recordingBuffer(tone.recording);
     if(revision!==playbackRevision)return;
     const source=audio.createBufferSource();
     const gain=audio.createGain();
@@ -654,29 +658,38 @@ async function playRecording(tone,revision,experiment){
     source.buffer=decoded;
     source.playbackRate.value=tone.rate??1;
     source.connect(gain).connect(masterGain);
-    const duration=Math.min(decoded.duration,tone.seconds);
+    const duration=Math.min(decoded.duration,tone.seconds??decoded.duration);
     if(tone.loop){
       source.loop=true;
       source.loopEnd=duration;
       source.start();
     }else source.start(0,0,duration);
-    playingTone=source;
-    playingRecording={file,gain:gain.gain,rate:source.playbackRate};
+    if(feedback)feedbackTone=source;
+    else{
+      playingTone=source;
+      playingSample={key:tone.synth??tone.recording,gain:gain.gain,rate:source.playbackRate};
+    }
     if(experiment)duckBackground(true);
     source.addEventListener('ended',()=>{
       if(playingTone===source){
         playingTone=undefined;
-        playingRecording=undefined;
+        playingSample=undefined;
         duckBackground(false);
       }
+      if(feedbackTone===source)feedbackTone=undefined;
       source.disconnect();
       gain.disconnect();
     });
   }catch{
-    if(recordingBuffers.get(file)===buffer)recordingBuffers.delete(file);
-    if(revision===playbackRevision)session?.onAudioError();
+    if(revision===playbackRevision&&experiment)session?.onAudioError();
   }
 }
+document.addEventListener('click',event=>{
+  const button=event.target.closest?.('button');
+  if(!button||button.disabled)return;
+  playTone({synth:'tap-'+buttonNote,volume:.20},{feedback:true,keepExperiment:true});
+  buttonNote=(buttonNote+1)%8;
+},true);
 function outputGain(){
   return muted?0:soundGain*volumePercent/100;
 }
@@ -852,7 +865,7 @@ function showLab(index){
     if(feedback.textContent!==text)feedback.textContent=text;
     feedback.hidden=!text;
   }
-  session.onAudioError=()=>notify('這段錄音載入失敗，請再試一次。','bad');
+  session.onAudioError=()=>notify('這段聲音播放失敗，請再試一次。','bad');
   const hint=button('給我一點提示',()=>{
     if(run){run.attempt.hints++;persist();}
     showExpression('thinking');

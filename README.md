@@ -73,3 +73,7 @@
 | [大山雀](https://commons.wikimedia.org/wiki/File:Great_Tit_%28Parus_major%29_%28W1CDR0001393_BD1%29.ogg) | Lawrence Shove／British Library · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 情境參考 [《地淵珠寶匠 Demo》Steam 頁面](https://store.steampowered.com/app/4736580/?l=tchinese)。
+
+## 卡農風試聽音樂
+
+第 1、2、4、8、9 關的試聽樂段、按鈕音與答對音效由 Web Audio API 即時合成，使用帕海貝爾《D 大調卡農》的公有領域和聲進行與本專案新編的音符組合。這些樂段未使用第三方錄音。
