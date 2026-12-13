@@ -74,6 +74,16 @@
 
 情境參考 [《地淵珠寶匠 Demo》Steam 頁面](https://store.steampowered.com/app/4736580/?l=tchinese)。
 
-## 卡農風試聽音樂
+## 關卡古典錄音與音效
 
-第 1、2、4、8、9 關的試聽樂段、按鈕音與答對音效由 Web Audio API 即時合成，使用帕海貝爾《D 大調卡農》的公有領域和聲進行與本專案新編的音符組合。這些樂段未使用第三方錄音。
+素材均依下列來源使用。關卡副本裁成指定片段、調整響度、加上淡入淡出，再轉成 AAC。
+
+| 關卡 | 曲目與錄音 | 使用片段與權利 |
+|---|---|---|
+| 1 | 莫札特《土耳其進行曲》K. 331，Mutopia MIDI 鋼琴音源 | 0:00–0:16。[Wikimedia Commons 公有領域版本](https://commons.wikimedia.org/wiki/File:Rondo_Alla_Turka.ogg) |
+| 2 | 佩措爾德《G 大調小步舞曲》BWV Anh. 114，KasraR 數位鋼琴 | 0:00–0:16，擷取影片音軌。[演奏者的全球公有領域聲明及無條件使用許可](https://commons.wikimedia.org/wiki/File:Minuet-G-Major-BWV-Anh-114.ogv) |
+| 4 | 韋瓦第《四季：春》RV 269 第一樂章，摩德納室內樂團 | 0:00–0:18。[Wikimedia Commons，Public Domain Mark 1.0](https://commons.wikimedia.org/wiki/File:The_Modena_Chamber_Orchestra_-_Vivaldi%27s_Spring%2C_RV_269_-_I._Allegro.ogg) |
+| 8 | 帕海貝爾《D 大調卡農》，〈Canon in D Major〉由 Kevin MacLeod 提供 | 0:24–0:45。[Incompetech 錄音與署名資訊](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100301)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 9 | 巴哈《C 大調前奏曲》BWV 846，Kimiko Ishizaka 鋼琴演奏 | 0:00–0:27。[Wikimedia Commons，CC0 1.0](https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg) |
+
+按鈕音與答對音效由 Web Audio API 即時合成，使用卡農風格的和聲與音符組合。
