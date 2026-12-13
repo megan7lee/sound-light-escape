@@ -1,5 +1,5 @@
 import { expressions, drawPortrait } from './expressions.mjs';
-import { labs } from './labs.mjs?v=classical-recordings';
+import { labs } from './labs.mjs?v=minuet-melody';
 import { canonBuffer } from './canon-audio.mjs?v=canon';
 import { story } from './story.mjs?v=clear-room-tasks';
 import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=sharp-mobile';

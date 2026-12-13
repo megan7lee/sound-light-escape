@@ -33,7 +33,7 @@ const outcome=(label,test)=>({label,test});
 const recording=(file,seconds,volume=.52)=>({recording:'./media/recordings/'+file,seconds,volume});
 const music={
   rondo:{title:'土耳其進行曲',file:'classical-01-rondo.m4a',seconds:16},
-  minuet:{title:'G 大調小步舞曲',file:'classical-02-minuet.m4a',seconds:16},
+  minuet:{title:'G 大調小步舞曲',file:'classical-02-minuet.m4a?v=melody',seconds:16},
   spring:{title:'四季：春',file:'classical-04-spring.m4a',seconds:18},
   canon:{title:'D 大調卡農（Kevin MacLeod 版）',file:'classical-08-canon.m4a',seconds:21},
   prelude:{title:'C 大調前奏曲',file:'classical-09-prelude.m4a',seconds:27}
