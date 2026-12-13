@@ -12,6 +12,7 @@ const SCORE_SHEET = '前後測總分';
 const ITEM_HEADERS = ['提交編號','寫入時間','學生代碼','遊玩編號','測驗階段','題號','所選選項','是否答對','迷思代碼'];
 const SCORE_HEADERS = ['遊玩編號','學生代碼','前測總分','後測總分','進步分數','滿分'];
 const LEGACY_ASSESSMENT_COUNT = 5;
+const STUDENT_CODE_PATTERN = /^(?:4(?:0[1-9]|[1-9][0-9])(?:0[1-9]|[1-9][0-9])|999(?:0[1-9]|[1-9][0-9]))$/;
 // A、B、C、D 依序對應的診斷代碼；空字串代表正確答案。
 const DIAGNOSES = {
   pre:[
@@ -130,7 +131,7 @@ function doPost(e) {
       lock.releaseLock();
     }
   } catch (error) {
-    console.error(error.message);
+    console.error('Game record processing failed.');
     return reply_({ok:false});
   }
 }
@@ -139,14 +140,15 @@ function isValid_(record) {
   if (!record || typeof record !== 'object') return false;
   const {runId,studentCode,room,cleared,firstCorrect,checks,hints,seconds,totalSeconds} = record;
   if(typeof runId!=='string'||!/^([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})$/i.test(runId)
-    ||typeof studentCode!=='string'||!/^[A-Z0-9][A-Z0-9_-]{0,23}$/.test(studentCode))return false;
+    ||typeof studentCode!=='string'||!STUDENT_CODE_PATTERN.test(studentCode))return false;
   if(record.type==='assessment'){
     const {phase,answers}=record;
     return (phase==='pre'||phase==='post')&&record.id===runId+':'+phase
       &&Array.isArray(answers)&&(answers.length===LEGACY_ASSESSMENT_COUNT||answers.length===DIAGNOSES[phase].length)
       &&answers.every(answer=>typeof answer==='string'&&/^[A-D]?$/.test(answer));
   }
-  return Number.isInteger(room) && room >= 1 && room <= ROOM_NAMES.length
+  return (record.type===undefined||record.type==='room')
+    && Number.isInteger(room) && room >= 1 && room <= ROOM_NAMES.length
     && record.id === runId + ':' + room && cleared === true && typeof firstCorrect === 'boolean'
     && Number.isSafeInteger(checks) && checks >= 1 && Number.isSafeInteger(hints) && hints >= 0
     && Number.isSafeInteger(seconds) && seconds >= 0

@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="theme-color" content="#1a1419">
   <meta name="description" content="第三人稱聲光科學密室。在地下寶石工坊裡解開十道實驗機關。">
   <title>地下寶石工坊｜聲光密室</title>
-  <link rel="stylesheet" href="./style.css?v=landscape-stage">
+  <link rel="stylesheet" href="./style.css?v=privacy-notice">
   <link rel="stylesheet" href="./intro-guide.css?v=adaptive-entrance">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=sharp-mobile"></script>
+  <script type="module" src="./game.mjs?v=privacy-notice"></script>
   <script defer src="./intro-guide.mjs?v=next-shortcuts"></script>
 </head>
 <body>
@@ -107,6 +109,10 @@
                 <small id="guest-records-note"><strong>非學生試玩</strong>｜請使用老師分配的五位數試玩代碼，每人使用不同代碼。</small>
               </div>
               <button type="button" id="start" class="primary" aria-keyshortcuts="E Enter" disabled><kbd>E</kbd><kbd>Enter</kbd> <span id="start-label">2 開始前測 →</span></button>
+              <details id="privacy-notice">
+                <summary>學習紀錄與資料使用</summary>
+                <p>請只輸入老師分配的代碼。遊戲會將代碼、答題、提示次數和用時傳到老師的 Google 試算表，供課堂評量。這台裝置的瀏覽器會保存進度。開啟課後問卷時，遊戲會將代碼帶入 Google 表單，方便和遊戲紀錄配對。</p>
+              </details>
               <p id="boot-status" class="boot" role="status"></p>
             </div>
           </div>

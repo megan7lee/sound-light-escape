@@ -2,7 +2,7 @@ import { expressions, drawPortrait } from './expressions.mjs';
 import { labs } from './labs.mjs?v=faded-53-86';
 import { story } from './story.mjs?v=clear-room-tasks';
 import { createWorld, stations, exitPoint, distance, roomAt, reachedExit, isOutdoors } from './world.mjs?v=sharp-mobile';
-import { recordsEnabled, submitRecord } from './records.mjs?v=classroom';
+import { recordsEnabled, submitRecord } from './records.mjs?v=privacy-notice';
 import { assessments, assessmentScore } from './assessment.mjs?v=applied-assessment';
 
 const $=id=>document.getElementById(id);

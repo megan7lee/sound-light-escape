@@ -382,3 +382,8 @@ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1f
 @media (orientation:landscape) and (max-height:520px){
   .bench-controls .actions{position:sticky;bottom:0;z-index:1;margin-bottom:0;padding-block:.18rem;background:var(--panel)}
 }
+
+#privacy-notice{max-width:34ch;font-size:.83rem;color:var(--muted)}
+#privacy-notice summary{cursor:pointer;color:var(--mint)}
+#privacy-notice summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.intro #privacy-notice p{max-width:none;margin:.3rem 0 0;font-size:.82rem;line-height:1.5}

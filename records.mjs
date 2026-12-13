@@ -37,7 +37,7 @@ async function syncRecords(){
     for(const [key,record] of entries()){
       try{
         const response=await fetch(recordsUrl,{
-          method:'POST',credentials:'omit',
+          method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
           headers:{'Content-Type':'text/plain;charset=UTF-8'},
           body:JSON.stringify(record),signal:AbortSignal.timeout(12000)
         });
