@@ -689,7 +689,7 @@ async function playSample(tone,revision,experiment,feedback){
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest?.('button');
-  if(!button||button.disabled||button.closest('[data-silent-taps]'))return;
+  if(!button||button.disabled||button.closest('.bench-tools, .lab-controls'))return;
   playTone({synth:'tap-'+buttonNote,volume:.20},{feedback:true,keepExperiment:true});
   buttonNote=(buttonNote+1)%8;
 },true);
@@ -824,7 +824,6 @@ function showLab(index){
   feedback.setAttribute('role','status');
   const actions=element('div',null,'actions');
   const tools=element('section',null,'bench-tools');
-  if(index===0)tools.dataset.silentTaps='';
   tools.setAttribute('aria-label',bench.well?'器材測試':'器材調整');
   tools.hidden=mirrorLab;
   if(!bench.well){
