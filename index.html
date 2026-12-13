@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./style.css?v=privacy-notice">
   <link rel="stylesheet" href="./intro-guide.css?v=adaptive-entrance">
   <script defer src="./vendor/babylon.js"></script>
-  <script type="module" src="./game.mjs?v=classical-recordings"></script>
+  <script type="module" src="./game.mjs?v=audio-room-picker"></script>
   <script defer src="./intro-guide.mjs?v=next-shortcuts"></script>
 </head>
 <body>
@@ -28,9 +28,17 @@
         <output id="volume-value" for="volume">100%</output>
       </div>
       <button id="sound" type="button" aria-pressed="true">音效開啟</button>
+      <button id="audio-room-picker" type="button" hidden aria-haspopup="dialog" aria-controls="audio-room-dialog">選關試聽</button>
       <button id="reset" type="button">重新開始</button>
     </div>
   </header>
+  <dialog id="audio-room-dialog" aria-labelledby="audio-room-title">
+    <div class="compact">
+      <h2 id="audio-room-title">選關試聽</h2>
+      <div id="audio-room-options" class="actions"></div>
+      <form method="dialog" class="actions"><button type="submit">取消</button></form>
+    </div>
+  </dialog>
   <main class="wrap layout">
     <section class="stage" aria-label="第三人稱工坊">
       <div class="screen" id="screen">

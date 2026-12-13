@@ -28,6 +28,9 @@ const cameraCanvas=$('world'), intro=$('intro'), guide=$('guide');
 const startButton=$('start');
 const previewParams=new URLSearchParams(location.search);
 const audioPreview=previewParams.get('audio-preview')==='1';
+const audioPreviewRooms=[0,1,3,7,8];
+const requestedAudioRoom=Number(previewParams.get('room'))-1;
+let audioPreviewRoom=audioPreviewRooms.includes(requestedAudioRoom)?requestedAudioRoom:audioPreviewRooms[0];
 const pretestPreview=previewParams.get('pretest-preview')==='1';
 const keyName='sound-light-escape-v1';
 const entryCodePattern=new RegExp(`^(?:${studentCode.pattern})$`);
@@ -1446,7 +1449,7 @@ $('confirm-reset').onclick=()=>{
   if(world)onPosition(world.position);
 };
 document.addEventListener('keydown',e=>{
-  if(assessmentDialog.open||clueDialog.open||$('intro-guide')?.open||e.defaultPrevented)return;
+  if(assessmentDialog.open||clueDialog.open||$('intro-guide')?.open||$('audio-room-dialog').open||e.defaultPrevented)return;
   if(e.target===volumeInput)return;
   if(e.code==='Escape'&&session&&!resetDialog.open){
     e.preventDefault();
@@ -1547,13 +1550,39 @@ for(const name of ['pointerup','pointercancel','lostpointercapture']){
     portraitPointer=undefined;
   });
 }
-function openAudioPreview(){
+function openAudioPreview(index=audioPreviewRoom){
+  if(session)closeActivity();
+  audioPreviewRoom=index;
   playing=true;
   intro.hidden=true;
-  $('reset').textContent='重試第一關';
-  world.visitRoom(0);
+  $('reset').textContent='重試本關';
+  world.visitRoom(index);
   onPosition(world.position);
-  showLab(0);
+  showLab(index);
+}
+function setupAudioRoomPicker(){
+  const opener=$('audio-room-picker'), dialog=$('audio-room-dialog');
+  const options=$('audio-room-options');
+  const choices=audioPreviewRooms.map(index=>button(
+    `第 ${index+1} 關｜${labs[index].music}`,()=>{
+      dialog.close();
+      openAudioPreview(index);
+      opener.focus({preventScroll:true});
+    }
+  ));
+  options.replaceChildren(...choices);
+  opener.onclick=()=>{
+    clearMoves();
+    const selected=audioPreviewRooms.indexOf(audioPreviewRoom);
+    choices.forEach((choice,index)=>{
+      choice.classList.toggle('primary',index===selected);
+      if(index===selected)choice.setAttribute('aria-current','true');
+      else choice.removeAttribute('aria-current');
+    });
+    dialog.showModal();
+    choices[selected].focus({preventScroll:true});
+  };
+  opener.hidden=false;
 }
 updateNotebook();
 if(pretestPreview){
@@ -1577,6 +1606,7 @@ try{
   updateNotebook();
   $('practice-lock').disabled=false;
   if(audioPreview&&!pretestPreview){
+    setupAudioRoomPicker();
     openAudioPreview();
     const activation=new AbortController();
     const playPreviewBackground=()=>{
